@@ -31,19 +31,20 @@ def robocode():
 def offline_training():
     root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
     output = root / "training/cappeeler_nn_pretrained.npz"
-    layers = [Layer(32, ACTIV.kBipolar)]
+    layers = [Layer(32, ACTIV.kLReLU)]
     agent = NNAgent(
         arena_size=(800, 600),  # Change to your battle's actual dimensions
         hiddenNodes=layers,
         learningRate=0.001,
         momentum=0.0,
         seed=42,
-        maxEpoch=100000,
+        maxEpoch=200000,
     )
 
     if output.exists():
         agent.loadWeights(output)
         print("Continuing training from:", output)
+        agent.network.learningRate = 0.0001
     else:
         print("No saved checkpoint found; starting with new random weights.")
 

@@ -16,3 +16,60 @@ From GitHub releases (https://github.com/robocode-dev/tank-royale/releases)
 2) install python version (in venv) `python -m pip install robocode-tank-royale==1.4.0`
 ### Robo Tanks
 Install Tanks such as Tracker, Test, Straffer, etc. (from CPEN 502 (https://canvas.ubc.ca))
+
+## Part 3: neural-network TD learning
+
+`src/bots/CapPeeler/CapPeeler.py` now launches with `backend="nn"`.
+The five continuous inputs are normalized distance, sine/cosine of bearing,
+own energy and enemy energy. Six linear outputs estimate the action Q-values.
+Arena dimensions are read from the running game at each round start.
+
+The default NN has one 32-neuron bipolar hidden layer, learning rate 0.01,
+momentum 0, and discount 0.95. Adjust `nn_hidden_nodes`, `nn_learning_rate`,
+and `nn_momentum` in the bot constructor to tune training. Each action interval
+produces one TD update; it does not run the static dataset training loop.
+`algorithm=LUTInterface.Algorithm.kQLearning` uses the maximum next-state value;
+`kSarsa` uses the next action actually chosen. The rewards and action timing
+are shared with the LUT bot.
+
+The NN checkpoint and metrics default to `training/cappeeler_nn.npz` and
+`training/cappeeler_nn.csv`. A checkpoint resumes weights, momentum history,
+learning rate, discount, epsilon schedule, episode count, normalization scales,
+and action-selection RNG state. Saved learning rate and momentum take precedence
+over constructor values on resume; the bot's explicit epsilon schedule parameters
+can override the saved schedule. Configure the same hidden layers when loading.
+`training=False` selects greedy actions and disables learning and checkpoint writes.
+
+To run the Part 2 LUT, set `backend="lut"` and remove the explicit `table_path`
+argument (or set it to `training/cappeeler.npz`). The constructor still defaults
+to LUT mode for existing callers; `main()` explicitly selects NN mode. Keep NN
+and LUT checkpoint paths distinct.
+
+### Optional LUT pretraining
+
+Run this Python example from `src`, using the arena dimensions from your battles:
+
+```python
+from NNAgent import NNAgent
+
+agent = NNAgent(arena_size=(800, 600), learningRate=0.01, seed=42)
+agent.network.loadTrainingSet(
+    "../training/cappeeler.npz",
+    arena_size=agent.arena_size,
+    energy_scale=agent.energy_scale,
+    min_updates=1,
+)
+success, errors = agent.network.trainModel(plot=True)
+agent.saveWeights("../training/cappeeler_nn.npz")
+```
+
+This replaces the specified NN checkpoint with the pretrained model. Use a new
+filename if retaining an earlier run. `min_updates` requires every action in a
+retained state to meet that count. Set it to zero to include all entries, including
+untouched values or checkpoints without historical counts. The loader uses
+representative measurements for each LUT bin; it cannot recover the original
+continuous observations. Live NN learning uses actual observations without bins.
+
+For an existing Part 1 neural-network weights file, use
+`agent.network.loadWeights(path)` followed by `agent.saveWeights(new_path)` to
+create an agent checkpoint. Network architecture and activation types must match.

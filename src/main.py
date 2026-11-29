@@ -4,6 +4,8 @@ from LUTInterface import LUTInterface
 from robocode import RoboCode
 import time
 import atexit
+from pathlib import Path
+from NNAgent import NNAgent
 
 # Binary Activation function for 2-4-1 network
 # myNet = NeuralNetwork(hiddenNodes=[Layer(4, ACTIV.kBipolar)], maxEpoch=50000, activFunc=ACTIV.kBipolar, learnMode=LEARN.kBatch, momentum=0.9)
@@ -25,3 +27,42 @@ input("Press any key to exit...")
 
 # Close both
 rc.stop()
+
+def offline_training():
+    root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
+    layers = [Layer(32, ACTIV.kBipolar)]
+    agent = NNAgent(
+        arena_size=(800, 600),  # Change to your battle's actual dimensions
+        hiddenNodes=layers,
+        learningRate=0.001,
+        momentum=0.0,
+        seed=42,
+    )
+
+    # Load the table as training examples, not as network weights.
+    agent.network.loadTrainingSet(
+        root / "training/qlearning/cappeeler.npz",
+        arena_size=agent.arena_size,
+        energy_scale=agent.energy_scale,
+        min_updates=5,
+    )
+
+    print("Training states:", len(agent.network.trainingSet["LUT"]))
+
+    success, errors = agent.network.trainModel(
+        sequentialUpdates=False,
+        plot=False,
+    )
+
+    print("Reached error threshold:", success)
+    print("Epochs:", len(errors))
+    print("Final total squared error / 2:", errors[-1])
+
+    # Save a separate checkpoint for the pretrained NN agent.
+    output = root / "training/cappeeler_nn_pretrained.npz"
+    agent.saveWeights(output)
+    print("Saved:", output)
+
+    # Display the error curve.
+    agent.network.plotGraph(errors)
+    agent.network.showPlots()

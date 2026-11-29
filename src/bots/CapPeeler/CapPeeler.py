@@ -1,4 +1,4 @@
-"""CapPeeler: five-tick actions trained with a persistent Q-learning LUT."""
+"""CapPeeler: five-tick actions trained with a LUT or a neural TD agent."""
 import csv
 import os
 from pathlib import Path
@@ -11,6 +11,8 @@ SOURCE_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE_DIR))
 
 from LUTInterface import LUTInterface, Action, State, EpsilonSchedule
+from NNAgent import NNAgent
+from NNInterface import Layer
 from BotDiagnostics import BotDiagnostics
 from robocode_tank_royale.bot_api import Color
 from robocode_tank_royale.bot_api.bot import Bot
@@ -46,15 +48,28 @@ class CapPeeler(Bot):
                  seed: int | None = None,
                  diagnostics_enabled: bool = True,
                  epsilon_perf_interval: int = 200,
-                 epsilon_perf_rounds: int = 10):
+                 epsilon_perf_rounds: int = 10,
+                 backend: str = "lut",
+                 nn_learning_rate: float = 0.01,
+                 nn_momentum: float = 0.0,
+                 nn_hidden_nodes: list[Layer] | None = None):
         super().__init__()
 
         self.training = training
-        self.table_path = Path(table_path) if table_path is not None else SOURCE_DIR.parent / "training" / "cappeeler.npz"
+        if backend not in ("lut", "nn"):
+            raise ValueError("backend must be 'lut' or 'nn'")
+        self.backend = backend
+        checkpoint_name = "cappeeler_nn.npz" if backend == "nn" else "cappeeler.npz"
+        self.table_path = Path(table_path) if table_path is not None else SOURCE_DIR.parent / "training" / checkpoint_name
         self.algorithm = algorithm
         self.reward_mode = reward_mode
         self.metrics_path = self.table_path.with_suffix(".csv")
-        self.qtable = LUTInterface(epsilon=epsilon_start, seed=seed)
+        # Keep the existing attribute name so the battle callbacks work with
+        # either implementation of choose_action/update/save/load.
+        self.qtable = (NNAgent(epsilon=epsilon_start, seed=seed,
+                               learningRate=nn_learning_rate, momentum=nn_momentum,
+                               hiddenNodes=nn_hidden_nodes)
+                       if backend == "nn" else LUTInterface(epsilon=epsilon_start, seed=seed))
 
         # Settings come directly from the parameters supplied in main().
         if not isinstance(self.algorithm, LUTInterface.Algorithm):
@@ -66,8 +81,8 @@ class CapPeeler(Bot):
         if self.table_path.exists():
             self.qtable.loadWeights(self.table_path)
         elif not self.training:
-            raise FileNotFoundError(f"Train a table before evaluation: {self.table_path}")
-        elif self.training and not self.table_path.exists() and epsilon_start == 0:
+            raise FileNotFoundError(f"Train an agent before evaluation: {self.table_path}")
+        elif backend == "lut" and self.training and not self.table_path.exists() and epsilon_start == 0:
             self.qtable.initialize_random() # randomly initialize weights when epsilon is 0
 
         if epsilon_zero_at_battle is not None:
@@ -105,6 +120,9 @@ class CapPeeler(Bot):
         self._heartbeat(f"starting round {e.round_number}")
         self._finish_episode()
         self._reset_episode()
+        if isinstance(self.qtable, NNAgent):
+            # Dimensions become available after the game starts.
+            self.qtable.set_arena_size((self.arena_width, self.arena_height))
 
     def _heartbeat(self, phase) -> None: # CHATGPT
         diagnostics = getattr(self, "diagnostics", None)
@@ -297,14 +315,17 @@ class CapPeeler(Bot):
 
 def main():
     bot = CapPeeler(
+        backend="nn",  # 'lut' for the Part 2 agent
+        nn_learning_rate=0.01,
+        nn_momentum=0.0,
         epsilon_start=0.95,
         epsilon_zero_at_battle=7000,
         epsilon_decay=EpsilonSchedule.Decay.kLinear,  # or EpsilonSchedule.Decay.kStep
-        algorithm=LUTInterface.Algorithm.kSarsa,  # or LUTInterface.Algorithm.kSarsa
+        algorithm=LUTInterface.Algorithm.kQLearning,  # or LUTInterface.Algorithm.kSarsa
         reward_mode=LUTInterface.RewardMode.kIntermediate,  # or LUTInterface.RewardMode.kTerminal
         training=True,  # False for greedy evaluation without learning or saving
-        table_path=SOURCE_DIR.parent / "training" / "cappeeler.npz",
-        seed=None, # unused seed (NK)
+        table_path=SOURCE_DIR.parent / "training" / "cappeeler_nn.npz",
+        seed=None, # Set an integer for repeatable initialization and exploration.
         diagnostics_enabled=True, # ChatGPT (in an attempt to diagnose freezing UI)
     )
     try:

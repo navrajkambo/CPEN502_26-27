@@ -30,6 +30,7 @@ def robocode():
 
 def offline_training():
     root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
+    output = root / "training/cappeeler_nn_pretrained.npz"
     layers = [Layer(32, ACTIV.kBipolar)]
     agent = NNAgent(
         arena_size=(800, 600),  # Change to your battle's actual dimensions
@@ -38,6 +39,12 @@ def offline_training():
         momentum=0.0,
         seed=42,
     )
+
+    if output.exists():
+        agent.loadWeights(output)
+        print("Continuing training from:", output)
+    else:
+        print("No saved checkpoint found; starting with new random weights.")
 
     # Load the table as training examples, not as network weights.
     agent.network.loadTrainingSet(
@@ -60,7 +67,6 @@ def offline_training():
     print("Final total squared error / 2:", errors[-1])
 
     # Save a separate checkpoint for the pretrained NN agent.
-    output = root / "training/cappeeler_nn_pretrained.npz"
     agent.saveWeights(output)
     print("Saved:", output)
 

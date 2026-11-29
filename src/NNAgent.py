@@ -14,7 +14,7 @@ from NNInterface import Layer, NeuralNetwork
 class NNAgent(BaseInterface):
     def __init__(self, arena_size=(800, 600), energy_scale=100.0,
                  gamma=0.95, epsilon=1.0, seed=None,
-                 learningRate=0.01, momentum=0.0, hiddenNodes=None,
+                 learningRate=0.01, momentum=0.0, hiddenNodes=None, maxEpoch=10000,
                  network: NeuralNetwork | None = None):
         super().__init__()
         if not 0 <= gamma <= 1 or not 0 <= epsilon <= 1:
@@ -26,7 +26,7 @@ class NNAgent(BaseInterface):
         self.network = network if network is not None else NeuralNetwork(
             inputs=5, outputs=len(Action),
             hiddenNodes=hiddenNodes if hiddenNodes is not None else [Layer(32, ACTIV.kBipolar)],
-            activFunc=ACTIV.kLinear, learningRate=learningRate, momentum=momentum)
+            activFunc=ACTIV.kLinear, learningRate=learningRate, momentum=momentum, maxEpoch=maxEpoch)
         if (self.network._layerSizes[0] != 5 or self.network._layerSizes[-1] != len(Action)
                 or self.network.activations[-1] != ACTIV.kLinear):
             raise ValueError("NNAgent requires 5 inputs and 6 linear outputs")

@@ -38,6 +38,7 @@ def offline_training():
         learningRate=0.001,
         momentum=0.0,
         seed=42,
+        maxEpoch=100000,
     )
 
     if output.exists():

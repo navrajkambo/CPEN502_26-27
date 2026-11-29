@@ -52,6 +52,7 @@ def offline_training():
     success, errors = agent.network.trainModel(
         sequentialUpdates=False,
         plot=False,
+        progress_interval=100,
     )
 
     print("Reached error threshold:", success)

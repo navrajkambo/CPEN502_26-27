@@ -345,12 +345,19 @@ class NeuralNetwork(NNInterface):
         return image_path
 
     def trainModel(self, sequentialUpdates: bool = False, plot: bool = True, interactive: bool = False, trainingActivation: ACTIV | None = None,
-                   plot_path: str | Path | None = None) -> tuple[bool, list[float]]:
+                   plot_path: str | Path | None = None,
+                   progress_interval: int | None = 100) -> tuple[bool, list[float]]:
+        if progress_interval is not None and (
+                isinstance(progress_interval, bool)
+                or not isinstance(progress_interval, (int, np.integer))
+                or progress_interval < 1):
+            raise ValueError("progress_interval must be a positive integer or None")
         if trainingActivation is not None or not hasattr(self, "trainingSet"):
             self.loadTrainingSet(trainingActivation)
         samples = self.trainingSet[self.trainingKey]
         error: list[float] = []
         success = False
+        progress_width = 0
 
         if sequentialUpdates and self.learningMode != LEARN.kOnline:
             raise ValueError("Sequential layer updates require online mode")
@@ -399,6 +406,13 @@ class NeuralNetwork(NNInterface):
             self._outputs = np.asarray(predictions)
             error.append(self.halfTotalSquareError())
 
+            finished = error[-1] <= self._errorThresh or epoch == self._maxEpoch
+            if progress_interval is not None and (epoch % progress_interval == 0 or finished):
+                message = f"Epoch {epoch}/{self._maxEpoch} | Error: {error[-1]:.8g} | Threshold: {self._errorThresh:g}"
+                progress_width = max(progress_width, len(message))
+                # Return to column zero and pad to clear a longer prior update.
+                print("\r" + message.ljust(progress_width), end="\n" if finished else "", flush=True)
+
             if error[-1] <= self._errorThresh:
                 success = True
                 break
@@ -425,7 +439,8 @@ class NeuralNetwork(NNInterface):
 
         return (success, error)
 
-    def avgTrain(self, trials: int = 100, plot: bool = True, seed: int | None = None, trainingActivation: ACTIV | None = None):
+    def avgTrain(self, trials: int = 100, plot: bool = True, seed: int | None = None, trainingActivation: ACTIV | None = None,
+                 progress_interval: int | None = None):
         if trials < 1:
             raise ValueError("trials must be at least 1")
 
@@ -442,7 +457,8 @@ class NeuralNetwork(NNInterface):
             self.rng = np.random.default_rng(trial_seed)
             self.initWeights(self.initialWeightRange)
             seq = (self.learningMode == LEARN.kOnline)
-            success, loss = self.trainModel(sequentialUpdates = seq, plot = False, interactive = False, trainingActivation=trainingActivation)
+            success, loss = self.trainModel(sequentialUpdates = seq, plot = False, interactive = False, trainingActivation=trainingActivation,
+                                           progress_interval=progress_interval)
             print(f"Trained model {i}")
             if success:
                 epochs.append(len(loss))

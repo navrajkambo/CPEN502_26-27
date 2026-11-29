@@ -18,6 +18,7 @@ class ACTIV(Enum):
     kBipolar    = "Bipolar"
     kLinear     = "Linear"
     kReLU       = "ReLU"
+    kLReLU     = "Leaky ReLU"
 
 class LEARN(Enum):
     kBatch     = "Batch"
@@ -32,6 +33,8 @@ class Activation:
             return Activation.bipolar_sigmoid(x)
         if activation == ACTIV.kReLU:
             return Activation.relu(x)
+        if activation == ACTIV.kLReLU:
+            return Activation.leakyrelu(x)
         if activation == ACTIV.kLinear:
             return x
         raise ValueError(f"Unknown activation function: {activation}")
@@ -44,6 +47,8 @@ class Activation:
             return Activation.deriv_bipolar_sigmoid(x)
         if activation == ACTIV.kReLU:
             return Activation.deriv_relu(x)
+        if activation == ACTIV.kLReLU:
+            return Activation.deriv_leakyrelu(x)
         if activation == ACTIV.kLinear:
             return 1
         raise ValueError(f"Unknown activation function: {activation}")
@@ -82,7 +87,23 @@ class Activation:
         ]
         return np.piecewise(x, conditions, functions)
 
+    @staticmethod
+    def leakyrelu(x: np.ndarray | float) -> np.ndarray | float:
+        conditions = [x <= 0, x > 0]  # define conditions
+        functions = [  # define corresponding functions (or constants)
+            lambda x: 0.01*x,  # function: x/100 when x <= 0
+            lambda x: x,  # function: x when 1 < x
+        ]
+        return np.piecewise(x, conditions, functions)
 
+    @staticmethod
+    def deriv_leakyrelu(x: np.ndarray | float) -> np.ndarray | float:
+        conditions = [x <= 0, x > 0]  # define conditions
+        functions = [  # define corresponding functions (or constants)
+            0.01,  # constant: 1/100 when x <= 0
+            1,  # function: 1 when 1 < x
+        ]
+        return np.piecewise(x, conditions, functions)
 class BaseInterface(ABC):
 
     @abstractmethod

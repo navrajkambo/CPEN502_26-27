@@ -1,0 +1,56 @@
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from NNInterface import NeuralNetwork
+
+
+class TrainingPlotTests(unittest.TestCase):
+    def test_saves_plot_and_exact_history_when_threshold_is_not_reached(self):
+        net = NeuralNetwork(maxEpoch=2)
+        with TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "nested" / "pretrained.npz"
+            success, errors = net.trainModel(plot=False, plot_path=checkpoint)
+            self.assertFalse(success)
+            self.assertEqual(net.training_error_history, errors)
+            image_path = checkpoint.with_name("pretrained_training.png")
+            self.assertTrue(image_path.is_file())
+            self.assertEqual(image_path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            csv_path = checkpoint.with_name("pretrained_training.csv")
+            data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
+            np.testing.assert_array_equal(data[:, 0], [1, 2])
+            np.testing.assert_array_equal(data[:, 1], errors)
+            self.assertFalse(checkpoint.exists()) # plotting does not write model weights
+            self.assertEqual(plt.get_fignums(), [])
+
+    def test_explicit_history_can_be_plotted_after_training(self):
+        net = NeuralNetwork()
+        before = [w.copy() for w in net.weights]
+        with TemporaryDirectory() as directory:
+            output = net.plotTrainingHistory(Path(directory) / "model.npz", [5, 1, 0.01])
+            self.assertTrue(output.is_file())
+        for old, actual in zip(before, net.weights):
+            np.testing.assert_array_equal(actual, old)
+
+    def test_empty_history_explains_requirement(self):
+        with self.assertRaisesRegex(ValueError, "nonempty error history"):
+            NeuralNetwork().plotTrainingHistory("unused.npz")
+
+    def test_zero_and_nonfinite_errors_can_be_reported(self):
+        with TemporaryDirectory() as directory:
+            net = NeuralNetwork()
+            for history in ([1, 0], [1, float("inf")], [float("nan")]):
+                output = net.plotTrainingHistory(Path(directory) / "model.npz", history)
+                self.assertTrue(output.is_file())
+        self.assertEqual(plt.get_fignums(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

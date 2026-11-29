@@ -63,6 +63,6 @@ def offline_training():
     agent.saveWeights(output)
     print("Saved:", output)
 
-    # Display the error curve.
-    agent.network.plotGraph(errors)
-    agent.network.showPlots()
+    # Save the curve and raw epoch errors beside the checkpoint, then display it.
+    plot_path = agent.network.plotTrainingHistory(output, errors, show=True)
+    print("Training plot:", plot_path)

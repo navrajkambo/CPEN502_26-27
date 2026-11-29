@@ -61,7 +61,19 @@ agent.network.loadTrainingSet(
 )
 success, errors = agent.network.trainModel(plot=True)
 agent.saveWeights("../training/cappeeler_nn.npz")
+agent.network.plotTrainingHistory("../training/cappeeler_nn.npz", errors, show=True)
 ```
+
+`plotTrainingHistory` saves `cappeeler_nn_training.png` and
+`cappeeler_nn_training.csv` beside the weights, even when training does not
+reach the error threshold. It plots the half sum of squared errors over the
+entire static training set, with the stopping threshold marked. If called on
+the same network after training, the `errors` argument can be omitted. To save
+automatically at training completion without opening a window, use
+`agent.network.trainModel(plot=False, plot_path="../training/cappeeler_nn.npz")`.
+The plot path determines the output folder/name; that call does not save weights.
+History from an earlier run cannot be reconstructed from weights alone; retain
+the returned errors or the saved CSV.
 
 This replaces the specified NN checkpoint with the pretrained model. Use a new
 filename if retaining an earlier run. `min_updates` requires every action in a

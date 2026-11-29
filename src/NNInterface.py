@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from LUTInterface import LUTInterface, State
 import numpy as np
+import matplotlib.pyplot as plt
 import yaml
 
 @dataclass(frozen=True)
@@ -294,7 +295,57 @@ class NeuralNetwork(NNInterface):
         self.trainingSet = {"LUT": rows}
         self.trainingKey = "LUT"
 
-    def trainModel(self, sequentialUpdates: bool = False, plot: bool = True, interactive: bool = False, trainingActivation: ACTIV | None = None) -> tuple[bool, list[float]]:
+    def plotTrainingHistory(self, weights_path: str | Path,
+                            error_history=None, show: bool = False) -> Path:
+        """Save <weights stem>_training.png and .csv beside a checkpoint.
+
+        Call after trainModel, including when it returns success=False.
+        History defaults to the most recently completed training run.
+        This plots the full static dataset's half sum of squared errors,
+        not the live RL TD errors. No network weights are changed.
+        """
+        history = getattr(self, "training_error_history", []) if error_history is None else error_history
+        values = np.asarray(history, dtype=float)
+        if values.ndim != 1 or values.size == 0:
+            raise ValueError("Provide a nonempty error history or run trainModel first")
+        if np.any(values < 0):
+            raise ValueError("Squared errors cannot be negative")
+
+        path = Path(weights_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image_path = path.with_name(path.stem + "_training.png")
+        csv_path = path.with_name(path.stem + "_training.csv")
+        epochs = np.arange(1, values.size + 1)
+        np.savetxt(csv_path, np.column_stack([epochs, values]), delimiter=",",
+                   header="epoch,half_total_squared_error", comments="", fmt=["%d", "%.17g"])
+
+        finite = np.isfinite(values)
+        reached = finite[-1] and values[-1] <= self._errorThresh
+        status = "Error threshold reached" if reached else "Error threshold not reached"
+        if not finite.all():
+            status += " (non-finite errors recorded)"
+        fig, ax = plt.subplots(figsize=(9, 5))
+        try:
+            ax.plot(epochs, np.where(finite, values, np.nan), label="Training error")
+            ax.axhline(self._errorThresh, linestyle="--", color="tab:red",
+                       label=f"Threshold: {self._errorThresh:g}")
+            # Log scaling makes improvement across orders of magnitude visible.
+            if finite.any() and np.all(values[finite] > 0) and self._errorThresh > 0:
+                ax.set_yscale("log")
+            ax.set(xlabel="Completed epoch", ylabel="Half sum of squared errors (all targets)",
+                   title=f"{status}\n{values.size} epochs; final error: {values[-1]:.6g}")
+            ax.grid(True, which="both", alpha=0.25)
+            ax.legend()
+            fig.tight_layout()
+            fig.savefig(image_path, dpi=180)
+            if show:
+                plt.show()
+        finally:
+            plt.close(fig)
+        return image_path
+
+    def trainModel(self, sequentialUpdates: bool = False, plot: bool = True, interactive: bool = False, trainingActivation: ACTIV | None = None,
+                   plot_path: str | Path | None = None) -> tuple[bool, list[float]]:
         if trainingActivation is not None or not hasattr(self, "trainingSet"):
             self.loadTrainingSet(trainingActivation)
         samples = self.trainingSet[self.trainingKey]
@@ -352,9 +403,12 @@ class NeuralNetwork(NNInterface):
                 success = True
                 break
 
+        self.training_error_history = error.copy()
+        if plot_path is not None:
+            self.plotTrainingHistory(plot_path, show=plot)
         if interactive:
             print(f"Reached {epoch} training iterations and achieved {error[-1]} error")
-        if plot:
+        if plot and plot_path is None:
             self.plotGraph(error)
             self.plotNetwork()
             self.showPlots()

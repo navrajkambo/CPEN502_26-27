@@ -1,6 +1,8 @@
 from BaseInterface import BaseInterface, Activation, ACTIV, LEARN
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
+from LUTInterface import LUTInterface, State
 import numpy as np
 import yaml
 
@@ -43,7 +45,7 @@ class NNInterface(BaseInterface):
         else:
             raise ValueError("Choose Binary or Bipolar trainingActivation for the XOR dataset")
 
-        with open(filename, encoding="utf-8") as file:
+        with (Path(__file__).resolve().parent / filename).open(encoding="utf-8") as file:
             data = yaml.safe_load(file)
 
         self.trainingSet = {}
@@ -53,6 +55,7 @@ class NNInterface(BaseInterface):
                 (row["inputs"]["x1"], row["inputs"]["x2"]): row["outputs"]["y"]
                 for row in rows.values()
             }
+        self.trainingKey = "XOR"
 
     def saveWeights(self, filename: str = "weights.npz") -> None:
         data = {
@@ -250,8 +253,51 @@ class NeuralNetwork(NNInterface):
         self._lastWeights[layer] = current.copy()
         current += update
 
+    def loadTrainingSet(self, filename: str | Path | LUTInterface | ACTIV | None = None, *, arena_size: tuple[float, float] | None = None, energy_scale: float = 100.0, min_updates: int = 0) -> None:
+        if filename is None or isinstance(filename, ACTIV):
+            super().loadTrainingSet(filename)
+            return
+        if (isinstance(min_updates, bool) or not isinstance(min_updates, (int, np.integer))
+                or min_updates < 0):
+            raise ValueError("min_updates must be a nonnegative integer")
+        if arena_size is None:
+            raise ValueError("Supply arena_size=(width, height) for LUT training")
+        # Validate normalization scales using the same encoder as live states.
+        State(0, 0, 0, 0).to_normalized_tuple(arena_size, energy_scale)
+        diagonal = float(np.hypot(*arena_size))
+        if diagonal <= 400:
+            raise ValueError("Arena diagonal must exceed 400 for all three LUT distance bins")
+
+        lut = filename if isinstance(filename, LUTInterface) else LUTInterface()
+        if not isinstance(filename, LUTInterface):
+            lut.loadWeights(filename)
+        if lut.Q.shape != (3, 4, 3, 3, 6):
+            raise ValueError("Expected LUT shape (3, 4, 3, 3, 6) for the current State encoding")
+        if self._layerSizes[0] != 5 or self._layerSizes[-1] != 6:
+            raise ValueError("LUT training requires a network with 5 inputs and 6 outputs")
+        if not np.all(np.isfinite(lut.Q)):
+            raise ValueError("LUT Q-values must be finite")
+
+        distances = (75.0, 275.0, (400.0 + diagonal) / 2)
+        bearings = (0.0, -90.0, 180.0, 90.0) # Matches State.bearing_bin order.
+        energies = (15.0, 50.0, 85.0)
+        rows = {}
+        for index in np.ndindex(lut.Q.shape[:-1]):
+            if np.any(lut.update_counts[index] < min_updates):
+                continue
+            d, b, own, enemy = index
+            state = State(distances[d], bearings[b], energies[own], energies[enemy])
+            inputs = state.to_normalized_tuple(arena_size, energy_scale)
+            rows[tuple(inputs)] = lut.Q[index].copy()
+        if not rows:
+            raise ValueError("No LUT states satisfy min_updates for every action")
+        self.trainingSet = {"LUT": rows}
+        self.trainingKey = "LUT"
+
     def trainModel(self, sequentialUpdates: bool = False, plot: bool = True, interactive: bool = False, trainingActivation: ACTIV | None = None) -> tuple[bool, list[float]]:
-        self.loadTrainingSet(trainingActivation)
+        if trainingActivation is not None or not hasattr(self, "trainingSet"):
+            self.loadTrainingSet(trainingActivation)
+        samples = self.trainingSet[self.trainingKey]
         error: list[float] = []
         success = False
 
@@ -262,7 +308,7 @@ class NeuralNetwork(NNInterface):
             self.expectedOutputs = np.array([])
             self._outputs = np.array([])
             avg_change = []
-            for ip,op in self.trainingSet["XOR"].items():
+            for ip,op in samples.items():
                 # set inputs and expected outputs
                 self.inputs = np.array(ip) # set inputs
                 self.expectedOutputs = np.append(self.expectedOutputs, op)
@@ -292,7 +338,7 @@ class NeuralNetwork(NNInterface):
             # do forward propagation again
             predictions = []
             self.expectedOutputs = np.array([])
-            for ip,op in self.trainingSet["XOR"].items():
+            for ip,op in samples.items():
                 # set inputs and expected outputs
                 self.inputs = np.array(ip)  # set inputs
                 self.expectedOutputs = np.append(self.expectedOutputs, op)

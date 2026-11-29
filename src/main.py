@@ -13,20 +13,20 @@ from NNAgent import NNAgent
 # myNet.avgTrain(100, plot=True)
 
 
+def robocode():
+    rc = RoboCode(path="robocode")
+    atexit.register(rc.stop)
 
-rc = RoboCode(path="robocode")
-atexit.register(rc.stop)
+    # Start the server and GUI
+    rc.start()
 
-# Start the server and GUI
-rc.start()
+    # Do something with RoboCode
+    time.sleep(30)
 
-# Do something with RoboCode
-time.sleep(30)
+    input("Press any key to exit...")
 
-input("Press any key to exit...")
-
-# Close both
-rc.stop()
+    # Close both
+    rc.stop()
 
 def offline_training():
     root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
@@ -67,3 +67,5 @@ def offline_training():
     # Save the curve and raw epoch errors beside the checkpoint, then display it.
     plot_path = agent.network.plotTrainingHistory(output, errors, show=True)
     print("Training plot:", plot_path)
+
+offline_training()

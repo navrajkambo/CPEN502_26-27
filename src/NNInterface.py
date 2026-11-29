@@ -296,13 +296,16 @@ class NeuralNetwork(NNInterface):
         self.trainingKey = "LUT"
 
     def plotTrainingHistory(self, weights_path: str | Path,
-                            error_history=None, show: bool = False) -> Path:
-        """Save <weights stem>_training.png and .csv beside a checkpoint.
+                            error_history=None, show: bool = False,
+                            append: bool = True) -> Path:
+        """Append epoch errors to CSV and redraw the complete training curve.
 
         Call after trainModel, including when it returns success=False.
         History defaults to the most recently completed training run.
         This plots the full static dataset's half sum of squared errors,
         not the live RL TD errors. No network weights are changed.
+        Each call appends the supplied run once, continuing epoch numbering.
+        Set append=False to replace the history for an intentional fresh run.
         """
         history = getattr(self, "training_error_history", []) if error_history is None else error_history
         values = np.asarray(history, dtype=float)
@@ -315,9 +318,28 @@ class NeuralNetwork(NNInterface):
         path.parent.mkdir(parents=True, exist_ok=True)
         image_path = path.with_name(path.stem + "_training.png")
         csv_path = path.with_name(path.stem + "_training.csv")
+        header = "epoch,half_total_squared_error"
+        previous = np.empty((0, 2))
+        existing = append and csv_path.exists() and csv_path.stat().st_size > 0
+        if existing:
+            with csv_path.open(encoding="utf-8") as stream:
+                if stream.readline().strip() != header:
+                    raise ValueError(f"Unexpected training CSV header: {csv_path}")
+                contents = stream.read().strip()
+            if contents:
+                previous = np.loadtxt(contents.splitlines(), delimiter=",", ndmin=2)
+                if (previous.shape[1] != 2
+                        or not np.array_equal(previous[:, 0], np.arange(1, len(previous) + 1))
+                        or np.any(previous[:, 1] < 0)):
+                    raise ValueError(f"Invalid training CSV history: {csv_path}")
+        new_epochs = np.arange(len(previous) + 1, len(previous) + values.size + 1)
+        with csv_path.open("a" if existing else "w", encoding="utf-8", newline="") as stream:
+            if not existing:
+                stream.write(header + "\n")
+            np.savetxt(stream, np.column_stack([new_epochs, values]), delimiter=",",
+                       fmt=["%d", "%.17g"])
+        values = np.concatenate([previous[:, 1], values])
         epochs = np.arange(1, values.size + 1)
-        np.savetxt(csv_path, np.column_stack([epochs, values]), delimiter=",",
-                   header="epoch,half_total_squared_error", comments="", fmt=["%d", "%.17g"])
 
         finite = np.isfinite(values)
         reached = finite[-1] and values[-1] <= self._errorThresh

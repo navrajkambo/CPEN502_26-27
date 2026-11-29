@@ -73,7 +73,12 @@ automatically at training completion without opening a window, use
 `agent.network.trainModel(plot=False, plot_path="../training/cappeeler_nn.npz")`.
 The plot path determines the output folder/name; that call does not save weights.
 History from an earlier run cannot be reconstructed from weights alone; retain
-the returned errors or the saved CSV.
+the returned errors or the saved CSV. By default each call appends the supplied
+run's errors to the existing CSV, continues epoch numbering, and regenerates the
+PNG using all past and new data. Call it once per training run (using both
+`plot_path` and a separate plotting call would append the run twice). For an
+intentional fresh run, use `plotTrainingHistory(path, errors, append=False)` or
+choose a new checkpoint filename.
 
 This replaces the specified NN checkpoint with the pretrained model. Use a new
 filename if retaining an earlier run. `min_updates` requires every action in a

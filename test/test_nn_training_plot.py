@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import matplotlib
 matplotlib.use("Agg")
@@ -42,6 +43,47 @@ class TrainingPlotTests(unittest.TestCase):
     def test_empty_history_explains_requirement(self):
         with self.assertRaisesRegex(ValueError, "nonempty error history"):
             NeuralNetwork().plotTrainingHistory("unused.npz")
+
+    def test_resumed_run_appends_csv_and_plots_both_runs(self):
+        with TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "model.npz"
+            NeuralNetwork().plotTrainingHistory(checkpoint, [10, 5])
+            csv_path = checkpoint.with_name("model_training.csv")
+            prefix = csv_path.read_bytes()
+            # Use a fresh network to model restarting the Python process.
+            fig, ax = plt.subplots()
+            with patch("NNInterface.plt.subplots", return_value=(fig, ax)), \
+                    patch.object(ax, "plot", wraps=ax.plot) as plot:
+                NeuralNetwork().plotTrainingHistory(checkpoint, [3, 1, 0.01])
+                x, y = plot.call_args.args
+                np.testing.assert_array_equal(x, [1, 2, 3, 4, 5])
+                np.testing.assert_array_equal(y, [10, 5, 3, 1, 0.01])
+                self.assertIn("5 epochs", ax.get_title())
+            self.assertTrue(csv_path.read_bytes().startswith(prefix))
+            self.assertEqual(csv_path.read_text().count("epoch,half_total_squared_error"), 1)
+            data = np.loadtxt(csv_path, delimiter=",", skiprows=1)
+            np.testing.assert_array_equal(data[:, 0], [1, 2, 3, 4, 5])
+            np.testing.assert_array_equal(data[:, 1], [10, 5, 3, 1, 0.01])
+
+    def test_explicit_fresh_run_replaces_history(self):
+        with TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "model.npz"
+            net = NeuralNetwork()
+            net.plotTrainingHistory(checkpoint, [10, 5])
+            net.plotTrainingHistory(checkpoint, [2], append=False)
+            data = np.loadtxt(checkpoint.with_name("model_training.csv"),
+                              delimiter=",", skiprows=1, ndmin=2)
+            np.testing.assert_array_equal(data, [[1, 2]])
+
+    def test_invalid_existing_csv_is_preserved(self):
+        with TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "model.npz"
+            csv_path = checkpoint.with_name("model_training.csv")
+            csv_path.write_text("epoch,half_total_squared_error\n1,5\n1,4\n")
+            before = csv_path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Invalid training CSV"):
+                NeuralNetwork().plotTrainingHistory(checkpoint, [3])
+            self.assertEqual(csv_path.read_bytes(), before)
 
     def test_zero_and_nonfinite_errors_can_be_reported(self):
         with TemporaryDirectory() as directory:

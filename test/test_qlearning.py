@@ -525,7 +525,14 @@ class LearningTests(unittest.TestCase):
         bot.on_tick(Event(turn_number=6))
         bot.on_round_ended(Event(round_number=1, turn_number=8))
         bot.on_won_round(Event())
-        bot.on_game_ended(Event())
+        with TemporaryDirectory() as directory:
+            bot.metrics_path = Path(directory) / 'table_evaluation.csv'
+            bot._evaluation_episodes = 0
+            bot.on_game_ended(Event())
+            bot.on_game_ended(Event()) # Finalization must not duplicate CSV rows.
+            rows = bot.metrics_path.read_text().splitlines()
+            self.assertEqual(len(rows), 2)
+            self.assertIn('1,1,win,100.0,8,2,0.0', rows[1])
         np.testing.assert_array_equal(before, bot.qtable.Q)
         self.assertEqual(bot.qtable.update_counts.sum(), 0)
         self.assertEqual(bot.qtable.epsilon, 1)

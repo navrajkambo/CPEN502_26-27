@@ -156,7 +156,12 @@ class NNAgentTests(unittest.TestCase):
             bot._finish_episode()
             self.assertTrue(path.exists())
             restored = self.configured_bot(table_path=path, training=False)
+            checkpoint_before = path.read_bytes()
+            training_metrics_before = path.with_suffix('.csv').read_bytes()
             self.assertEqual(restored.qtable.episodes, 1)
+
+            evaluation_path = path.with_name('nn_evaluation.csv')
+            self.assertEqual(restored.metrics_path, evaluation_path)
             before = [w.copy() for w in restored.qtable.network.weights]
             restored._target = (1, 0, 0, 100, 1)
             restored._bot_internals = Event(radar_turn_rate=0)
@@ -170,6 +175,22 @@ class NNAgentTests(unittest.TestCase):
             for old, actual in zip(before, restored.qtable.network.weights):
                 np.testing.assert_array_equal(actual, old)
             self.assertEqual(restored.qtable.episodes, 1)
+            self.assertEqual(len(evaluation_path.read_text().splitlines()), 2)
+            self.assertEqual(path.read_bytes(), checkpoint_before)
+            self.assertEqual(path.with_suffix('.csv').read_bytes(), training_metrics_before)
+            # A restarted bot continues evaluation numbering without changing
+            # the checkpoint's completed training episode count.
+            restarted = self.configured_bot(table_path=path, training=False)
+            self.assertEqual(restarted._evaluation_episodes, 1)
+            restarted.on_won_round(Event())
+            restarted.on_round_ended(Event(round_number=1, turn_number=10))
+            restarted._finish_episode()
+            lines = evaluation_path.read_text().splitlines()
+            self.assertEqual(len(lines), 3)
+            self.assertTrue(lines[-1].startswith('2,1,win,'))
+            self.assertTrue(lines[-1].endswith(',0.0'))
+            self.assertEqual(restarted.qtable.episodes, 1)
+            self.assertEqual(path.read_bytes(), checkpoint_before)
 
 
 if __name__ == "__main__":

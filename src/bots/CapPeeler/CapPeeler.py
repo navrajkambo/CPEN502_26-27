@@ -63,7 +63,12 @@ class CapPeeler(Bot):
         self.table_path = Path(table_path) if table_path is not None else SOURCE_DIR.parent / "training" / checkpoint_name
         self.algorithm = algorithm
         self.reward_mode = reward_mode
-        self.metrics_path = self.table_path.with_suffix(".csv")
+        self.metrics_path = (self.table_path.with_suffix(".csv") if training else self.table_path.with_name(self.table_path.stem + "_evaluation.csv"))
+        self._evaluation_episodes = 0
+        if not training and self.metrics_path.exists():
+            with self.metrics_path.open(newline="", encoding="utf-8") as stream:
+                for row in csv.DictReader(stream):
+                    self._evaluation_episodes = max(self._evaluation_episodes, int(row["episode"]))
         # Keep the existing attribute name so the battle callbacks work with
         # either implementation of choose_action/update/save/load.
         self.qtable = (NNAgent(epsilon=epsilon_start, seed=seed,
@@ -250,8 +255,9 @@ class CapPeeler(Bot):
         self._plot_performance()
 
     def _plot_performance(self): # CHATGPT
-        if (not self.training or not self.metrics_path.exists()
-                or getattr(self, "_plotted_episode", None) == self.qtable.episodes):
+        completed = self.qtable.episodes if self.training else self._evaluation_episodes
+        if (not self.metrics_path.exists()
+                or getattr(self, "_plotted_episode", None) == completed):
             return
         # A separate process keeps the plotting GUI on its own main thread and
         # leaves the bot free to receive future game/server events.
@@ -271,7 +277,7 @@ class CapPeeler(Bot):
             if diagnostics is not None:
                 diagnostics.record(f"Could not launch plot: {error}")
             return
-        self._plotted_episode = self.qtable.episodes
+        self._plotted_episode = completed
 
     def on_game_aborted(self, e: None) -> None:
         diagnostics = getattr(self, "diagnostics", None)
@@ -298,19 +304,24 @@ class CapPeeler(Bot):
                 if diagnostics is not None:
                     diagnostics.record(f"Checkpoint save failed at episode {self.qtable.episodes}:\n" + traceback.format_exc())
                 raise
-            self.metrics_path.parent.mkdir(parents=True, exist_ok=True)
-            header = not self.metrics_path.exists()
-            # CHATGPT
-            with self.metrics_path.open("a", newline="", encoding="utf-8") as stream: # for plotting
-                writer = csv.writer(stream)
-                if header:
-                    writer.writerow(("episode", "round", "outcome", "reward",
-                                     "turns", "actions", "epsilon"))
-                writer.writerow((self.qtable.episodes, e.round_number,
-                                 self._outcome or "draw", self._total_reward,
-                                 e.turn_number, self._steps, self.qtable.epsilon))
+            episode = self.qtable.episodes
+        else:
+            # Evaluation progress is independent of the saved training count.
+            self._evaluation_episodes += 1
+            episode = self._evaluation_episodes
+        effective_epsilon = self.qtable.epsilon if self.training else 0.0
+        self.metrics_path.parent.mkdir(parents=True, exist_ok=True)
+        header = not self.metrics_path.exists() or self.metrics_path.stat().st_size == 0
+        with self.metrics_path.open("a", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream)
+            if header:
+                writer.writerow(("episode", "round", "outcome", "reward",
+                                 "turns", "actions", "epsilon"))
+            writer.writerow((episode, e.round_number,
+                             self._outcome or "draw", self._total_reward,
+                             e.turn_number, self._steps, effective_epsilon))
         print(f"Round {e.round_number}: {self._outcome or 'draw'}, "
-              f"reward={self._total_reward:g}, epsilon={self.qtable.epsilon:.3f}")
+              f"reward={self._total_reward:g}, epsilon={effective_epsilon:.3f}")
 
 
 def main():

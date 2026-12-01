@@ -40,6 +40,13 @@ over constructor values on resume; the bot's explicit epsilon schedule parameter
 can override the saved schedule. Configure the same hidden layers when loading.
 `training=False` selects greedy actions and disables learning and checkpoint writes.
 
+Evaluation rounds append to a separate `<checkpoint stem>_evaluation.csv` beside
+the checkpoint. It contains the same outcome, reward, turns, actions and epsilon
+columns as training metrics; epsilon is recorded as zero because evaluation is
+greedy. Its `episode` column counts evaluation rounds independently, continuing
+from the existing CSV when the bot restarts. The training CSV is untouched.
+At game end, the existing performance plotter also opens the evaluation results.
+
 To run the Part 2 LUT, set `backend="lut"` and remove the explicit `table_path`
 argument (or set it to `training/cappeeler.npz`). The constructor still defaults
 to LUT mode for existing callers; `main()` explicitly selects NN mode. Keep NN

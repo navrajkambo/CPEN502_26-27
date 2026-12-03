@@ -30,8 +30,8 @@ def robocode():
 
 def offline_training():
     root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
-    output = root / "training/qlearning-nn-bipolarsigmoid/5-128-6/nn_pretrained.npz"
-    layers = [Layer(128, ACTIV.kBipolar)]
+    output = root / "training/qlearning-nn-bipolarsigmoid/5-64-64-6/n0.005/m0.0/nn_pretrained.npz"
+    layers = [Layer(64, ACTIV.kBipolar), Layer(64, ACTIV.kBipolar)]
     agent = NNAgent(
         arena_size=(800, 600),  # Change to your battle's actual dimensions
         hiddenNodes=layers,

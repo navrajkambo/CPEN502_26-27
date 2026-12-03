@@ -328,16 +328,16 @@ class CapPeeler(Bot):
 def main():
     bot = CapPeeler(
         backend="nn",  # 'lut' for the Part 2 agent
-        nn_hidden_nodes=[Layer(64, ACTIV.kBipolar), Layer(64, ACTIV.kBipolar)],
-        nn_learning_rate=0.0005,
-        nn_momentum=0.0,
+        nn_hidden_nodes=[Layer(128, ACTIV.kBipolar), Layer(128, ACTIV.kBipolar)],
+        nn_learning_rate=0.0007,
+        nn_momentum=0.1,
         epsilon_start=0.0,
         epsilon_zero_at_battle=7000,
         epsilon_decay=EpsilonSchedule.Decay.kLinear,  # or EpsilonSchedule.Decay.kStep
         algorithm=LUTInterface.Algorithm.kQLearning,  # or LUTInterface.Algorithm.kSarsa
         reward_mode=LUTInterface.RewardMode.kIntermediate,  # or LUTInterface.RewardMode.kTerminal
         training=False,  # False for greedy evaluation without learning or saving
-        table_path=SOURCE_DIR.parent / "training" / "qlearning-nn-bipolarsigmoid" / "5-64-64-6" / "n0.001" /"m0.0" / "nn_pretrained.npz",
+        table_path=SOURCE_DIR.parent / "training" / "qlearning-nn-bipolarsigmoid" / "5-128-128-6" / "n0.0007" /"m0.1" / "nn_pretrained.npz",
         seed=None, # Set an integer for repeatable initialization and exploration.
         diagnostics_enabled=True, # ChatGPT (in an attempt to diagnose freezing UI)
     )

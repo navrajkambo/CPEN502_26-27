@@ -13,6 +13,7 @@ sys.path.insert(0, str(SOURCE_DIR))
 from LUTInterface import LUTInterface, Action, State, EpsilonSchedule
 from NNAgent import NNAgent
 from NNInterface import Layer
+from BaseInterface import ACTIV
 from BotDiagnostics import BotDiagnostics
 from robocode_tank_royale.bot_api import Color
 from robocode_tank_royale.bot_api.bot import Bot
@@ -327,15 +328,16 @@ class CapPeeler(Bot):
 def main():
     bot = CapPeeler(
         backend="nn",  # 'lut' for the Part 2 agent
-        nn_learning_rate=0.01,
+        nn_hidden_nodes=[Layer(128, ACTIV.kBipolar)],
+        nn_learning_rate=0.0005,
         nn_momentum=0.0,
-        epsilon_start=0.95,
+        epsilon_start=0.0,
         epsilon_zero_at_battle=7000,
         epsilon_decay=EpsilonSchedule.Decay.kLinear,  # or EpsilonSchedule.Decay.kStep
         algorithm=LUTInterface.Algorithm.kQLearning,  # or LUTInterface.Algorithm.kSarsa
         reward_mode=LUTInterface.RewardMode.kIntermediate,  # or LUTInterface.RewardMode.kTerminal
-        training=True,  # False for greedy evaluation without learning or saving
-        table_path=SOURCE_DIR.parent / "training" / "cappeeler_nn.npz",
+        training=False,  # False for greedy evaluation without learning or saving
+        table_path=SOURCE_DIR.parent / "training" / "qlearning-nn-bipolarsigmoid" / "5-128-6" / "nn_pretrained.npz",
         seed=None, # Set an integer for repeatable initialization and exploration.
         diagnostics_enabled=True, # ChatGPT (in an attempt to diagnose freezing UI)
     )

@@ -151,7 +151,13 @@ class NNAgent(BaseInterface):
                 raise ValueError("Incompatible checkpoint version or action ordering")
             if (data["layerSizes"].tolist() != self.network._layerSizes
                     or data["activations"].tolist() != [a.value for a in self.network.activations]):
-                raise ValueError("Saved architecture or activations do not match this network")
+                raise ValueError(
+                    f"Saved architecture {data['layerSizes'].tolist()} with activations "
+                    f"{data['activations'].tolist()} does not match configured architecture "
+                    f"{self.network._layerSizes} with activations "
+                    f"{[a.value for a in self.network.activations]}. "
+                    "Set nn_hidden_nodes to match the checkpoint."
+                )
             if (not np.isfinite([meta["learningRate"], meta["momentum"]]).all()
                     or meta["learningRate"] <= 0 or not 0 <= meta["momentum"] < 1
                     or type(meta["episodes"]) is not int or meta["episodes"] < 0):

@@ -332,14 +332,15 @@ class NeuralNetwork(NNInterface):
                         or not np.array_equal(previous[:, 0], np.arange(1, len(previous) + 1))
                         or np.any(previous[:, 1] < 0)):
                     raise ValueError(f"Invalid training CSV history: {csv_path}")
-        new_epochs = np.arange(len(previous) + 1, len(previous) + values.size + 1)
-        with csv_path.open("a" if existing else "w", encoding="utf-8", newline="") as stream:
-            if not existing:
-                stream.write(header + "\n")
-            np.savetxt(stream, np.column_stack([new_epochs, values]), delimiter=",",
-                       fmt=["%d", "%.17g"])
         values = np.concatenate([previous[:, 1], values])
         epochs = np.arange(1, values.size + 1)
+        # Replace a complete file so a hard process stop cannot truncate the
+        # previous history while a checkpoint's curve is being refreshed.
+        temporary_csv = csv_path.with_suffix(csv_path.suffix + ".tmp")
+        with temporary_csv.open("w", encoding="utf-8", newline="") as stream:
+            np.savetxt(stream, np.column_stack([epochs, values]), delimiter=",",
+                       header=header, comments="", fmt=["%d", "%.17g"])
+        temporary_csv.replace(csv_path)
 
         finite = np.isfinite(values)
         reached = finite[-1] and values[-1] <= self._errorThresh
@@ -359,7 +360,9 @@ class NeuralNetwork(NNInterface):
             ax.grid(True, which="both", alpha=0.25)
             ax.legend()
             fig.tight_layout()
-            fig.savefig(image_path, dpi=180)
+            temporary_image = image_path.with_suffix(image_path.suffix + ".tmp")
+            fig.savefig(temporary_image, format="png", dpi=180)
+            temporary_image.replace(image_path)
             if show:
                 plt.show()
         finally:
@@ -368,7 +371,17 @@ class NeuralNetwork(NNInterface):
 
     def trainModel(self, sequentialUpdates: bool = False, plot: bool = True, interactive: bool = False, trainingActivation: ACTIV | None = None,
                    plot_path: str | Path | None = None,
-                   progress_interval: int | None = 100) -> tuple[bool, list[float]]:
+                   progress_interval: int | None = 100,
+                   stop_on_interrupt: bool = False,
+                   epoch_callback=None) -> tuple[bool, list[float]]:
+        """With stop_on_interrupt=True, Ctrl+C returns early so callers can save.
+
+        Weights include any updates in a partially completed epoch. The error
+        history contains only fully evaluated epochs. A second Ctrl+C during
+        the caller's save/plot steps is not handled here.
+        epoch_callback(epoch, errors) runs after each completed epoch, and can
+        periodically save checkpoints. Treat the error list as read-only.
+        """
         if progress_interval is not None and (
                 isinstance(progress_interval, bool)
                 or not isinstance(progress_interval, (int, np.integer))
@@ -384,67 +397,78 @@ class NeuralNetwork(NNInterface):
         if sequentialUpdates and self.learningMode != LEARN.kOnline:
             raise ValueError("Sequential layer updates require online mode")
 
-        for epoch in range(1, self._maxEpoch + 1):
-            self.expectedOutputs = np.array([])
-            self._outputs = np.array([])
-            avg_change = []
-            for ip,op in samples.items():
-                # set inputs and expected outputs
-                self.inputs = np.array(ip) # set inputs
-                self.expectedOutputs = np.append(self.expectedOutputs, op)
+        self.training_interrupted = False
+        try:
+            for epoch in range(1, self._maxEpoch + 1):
+                self.expectedOutputs = np.array([])
+                self._outputs = np.array([])
+                avg_change = []
+                for ip,op in samples.items():
+                    # set inputs and expected outputs
+                    self.inputs = np.array(ip) # set inputs
+                    self.expectedOutputs = np.append(self.expectedOutputs, op)
 
-                # do forward propagation once for input set and compute error
-                self._outputs = np.append(self._outputs, self.fwdProp())
-                d = self.halfTotalSquareError()
+                    # do forward propagation once for input set and compute error
+                    self._outputs = np.append(self._outputs, self.fwdProp())
+                    d = self.halfTotalSquareError()
 
-                # apply back propagation to online learning mode
-                if sequentialUpdates:
-                    self.backPropSequential(target=op)
-                else:
-                    # do back propagation step
-                    changes = self.backProp(target=op)
-                    if self.learningMode == LEARN.kOnline:
-                        for layer, change in enumerate(changes):
-                            self.updateWeights(layer, change)
+                    # apply back propagation to online learning mode
+                    if sequentialUpdates:
+                        self.backPropSequential(target=op)
                     else:
-                        avg_change.append(changes)
-                    # self.weights = [w + dw for w, dw in zip(self.weights, avg_change.pop())]
+                        # do back propagation step
+                        changes = self.backProp(target=op)
+                        if self.learningMode == LEARN.kOnline:
+                            for layer, change in enumerate(changes):
+                                self.updateWeights(layer, change)
+                        else:
+                            avg_change.append(changes)
+                        # self.weights = [w + dw for w, dw in zip(self.weights, avg_change.pop())]
 
-            if self.learningMode == LEARN.kBatch:
-                for layer, layer_changes in enumerate(zip(*avg_change)):
-                    change = np.mean(layer_changes, axis=0)
-                    self.updateWeights(layer, change)
+                if self.learningMode == LEARN.kBatch:
+                    for layer, layer_changes in enumerate(zip(*avg_change)):
+                        change = np.mean(layer_changes, axis=0)
+                        self.updateWeights(layer, change)
 
-            # do forward propagation again
-            predictions = []
-            self.expectedOutputs = np.array([])
-            for ip,op in samples.items():
-                # set inputs and expected outputs
-                self.inputs = np.array(ip)  # set inputs
-                self.expectedOutputs = np.append(self.expectedOutputs, op)
-                predictions.append(self.fwdProp())
+                # do forward propagation again
+                predictions = []
+                self.expectedOutputs = np.array([])
+                for ip,op in samples.items():
+                    # set inputs and expected outputs
+                    self.inputs = np.array(ip)  # set inputs
+                    self.expectedOutputs = np.append(self.expectedOutputs, op)
+                    predictions.append(self.fwdProp())
 
-            # compute error
-            self._outputs = np.asarray(predictions)
-            error.append(self.halfTotalSquareError())
+                # compute error
+                self._outputs = np.asarray(predictions)
+                error.append(self.halfTotalSquareError())
 
-            finished = error[-1] <= self._errorThresh or epoch == self._maxEpoch
-            if progress_interval is not None and (epoch % progress_interval == 0 or finished):
-                message = f"Epoch {epoch}/{self._maxEpoch} | Error: {error[-1]:.8g} | Threshold: {self._errorThresh:g}"
-                progress_width = max(progress_width, len(message))
-                # Return to column zero and pad to clear a longer prior update.
-                print("\r" + message.ljust(progress_width), end="\n" if finished else "", flush=True)
+                if epoch_callback is not None:
+                    epoch_callback(epoch, error)
 
-            if error[-1] <= self._errorThresh:
-                success = True
-                break
+                finished = error[-1] <= self._errorThresh or epoch == self._maxEpoch
+                if progress_interval is not None and (epoch % progress_interval == 0 or finished):
+                    message = f"Epoch {epoch}/{self._maxEpoch} | Error: {error[-1]:.8g} | Threshold: {self._errorThresh:g}"
+                    progress_width = max(progress_width, len(message))
+                    # Return to column zero and pad to clear a longer prior update.
+                    print("\r" + message.ljust(progress_width), end="\n" if finished else "", flush=True)
+
+                if error[-1] <= self._errorThresh:
+                    success = True
+                    break
+
+        except KeyboardInterrupt:
+            if not stop_on_interrupt:
+                raise
+            self.training_interrupted = True
+            print("\nTraining interrupted. Returning current weights and completed-epoch errors for saving.", flush=True)
 
         self.training_error_history = error.copy()
-        if plot_path is not None:
+        if plot_path is not None and error:
             self.plotTrainingHistory(plot_path, show=plot)
         if interactive:
-            print(f"Reached {epoch} training iterations and achieved {error[-1]} error")
-        if plot and plot_path is None:
+            print(f"Completed {len(error)} epochs; final error: {error[-1] if error else 'not yet measured'}")
+        if plot and plot_path is None and error:
             self.plotGraph(error)
             self.plotNetwork()
             self.showPlots()

@@ -4,6 +4,7 @@ from LUTInterface import LUTInterface
 from robocode import RoboCode
 import time
 import atexit
+import csv
 from pathlib import Path
 from NNAgent import NNAgent
 
@@ -58,23 +59,47 @@ def offline_training():
 
     print("Training states:", len(agent.network.trainingSet["LUT"]))
 
+    history_path = output.with_name(output.stem + "_training.csv")
+    previous_errors = []
+    if history_path.exists():
+        with history_path.open(newline="", encoding="utf-8") as stream:
+            previous_errors = [float(row["half_total_squared_error"])
+                               for row in csv.DictReader(stream)]
+    autosave_interval = 1000
+
+    def autosave(epoch, errors):
+        if epoch % autosave_interval == 0:
+            agent.saveWeights(output)
+            # Full history makes retries/final saving safe without duplicate rows.
+            agent.network.plotTrainingHistory(
+                output, previous_errors + list(errors), append=False, show=False)
+
+    print(f"Autosaving weights, CSV and plot every {autosave_interval} epochs.")
+
     success, errors = agent.network.trainModel(
         sequentialUpdates=False,
         plot=False,
         progress_interval=100,
+        stop_on_interrupt=True,  # Ctrl+C stops training and proceeds to saving.
+        epoch_callback=autosave,
     )
 
     print("Reached error threshold:", success)
     print("Epochs:", len(errors))
-    print("Final total squared error / 2:", errors[-1])
+    if errors:
+        print("Final total squared error / 2:", errors[-1])
+    else:
+        print("Stopped before the first epoch completed; saving current weights.")
 
     # Save a separate checkpoint for the pretrained NN agent.
     agent.saveWeights(output)
     print("Saved:", output)
 
     # Save the curve and raw epoch errors beside the checkpoint, then display it.
-    plot_path = agent.network.plotTrainingHistory(output, errors, show=True)
-    print("Training plot:", plot_path)
+    if errors:
+        plot_path = agent.network.plotTrainingHistory(
+            output, previous_errors + errors, append=False, show=True)
+        print("Training plot:", plot_path)
 
 # offline_training()
 robocode()

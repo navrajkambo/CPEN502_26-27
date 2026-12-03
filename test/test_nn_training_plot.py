@@ -44,6 +44,36 @@ class TrainingPlotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nonempty error history"):
             NeuralNetwork().plotTrainingHistory("unused.npz")
 
+    def test_interrupted_csv_write_preserves_previous_files(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "model.npz"
+            net = NeuralNetwork()
+            image = net.plotTrainingHistory(path, [5, 2])
+            csv_path = path.with_name("model_training.csv")
+            old_csv, old_image = csv_path.read_bytes(), image.read_bytes()
+
+            def interrupted_write(stream, *args, **kwargs):
+                stream.write("incomplete")
+                raise KeyboardInterrupt
+
+            with patch("NNInterface.np.savetxt", side_effect=interrupted_write):
+                with self.assertRaises(KeyboardInterrupt):
+                    net.plotTrainingHistory(path, [1])
+            self.assertEqual(csv_path.read_bytes(), old_csv)
+            self.assertEqual(image.read_bytes(), old_image)
+
+    def test_interrupted_plot_write_preserves_previous_image(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "model.npz"
+            net = NeuralNetwork()
+            image = net.plotTrainingHistory(path, [5, 2])
+            old_image = image.read_bytes()
+            with patch("matplotlib.figure.Figure.savefig", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    net.plotTrainingHistory(path, [1])
+            self.assertEqual(image.read_bytes(), old_image)
+            self.assertEqual(plt.get_fignums(), [])
+
     def test_resumed_run_appends_csv_and_plots_both_runs(self):
         with TemporaryDirectory() as directory:
             checkpoint = Path(directory) / "model.npz"

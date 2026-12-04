@@ -13,9 +13,31 @@ from NNAgent import NNAgent
 # myNet.trainModel()
 # myNet.avgTrain(100, plot=True)
 
+# define neural net to use
+class BotNeuralNet:
+    network = [Layer(64, ACTIV.kBipolar), Layer(64, ACTIV.kBipolar)]
+    n : float = 0.001 # learning rate
+    m : float = 0.0 # momentum
+    e : float = 0.25 # epsilon
+    g : float = 0.95 # gamma
+    maxEpoch : int = 40000
+
+    @property
+    def pretrain_path(self) -> str:
+        return f"5{''.join(['-'+str(net.neurons) for net in self.network])}-6/n{self.n}/m{self.m}/nn_pretrained.npz"
+
+    @property
+    def online_path(self) -> str:
+        return f"5{''.join(['-' + str(net.neurons) for net in self.network])}-6/n{self.n}/m{self.m}/e{self.e}/nn_online.npz"
+
+    @property
+    def layers(self) -> list[Layer]:
+        return self.network
+
+bot_neural_net = BotNeuralNet()
 
 def robocode():
-    rc = RoboCode(path="robocode")
+    rc = RoboCode(path=str(Path(__file__).resolve().parent / "robocode"))
     atexit.register(rc.stop)
 
     # Start the server and GUI
@@ -30,17 +52,16 @@ def robocode():
     rc.stop()
 
 def offline_training():
-    root = Path(r"C:\Users\nkambo\Documents\Github\CPEN502_26-27")
-    output = root / "training/qlearning-nn-bipolarsigmoid/5-256-6/n0.002/m0.6/nn_pretrained.npz"
-    layers = [Layer(256, ACTIV.kBipolar)]
+    root = Path(r"C:\Users\nkambo\Documents\github\CPEN502_26-27")
+    output = root / "training/qlearning-nn-bipolarsigmoid" / bot_neural_net.pretrain_path
 
     agent = NNAgent(
         arena_size=(800, 600),  # Change to your battle's actual dimensions
-        hiddenNodes=layers,
-        learningRate=0.002,
-        momentum=0.6,
+        hiddenNodes=bot_neural_net.layers,
+        learningRate=bot_neural_net.n,
+        momentum=bot_neural_net.m,
         seed=42,
-        maxEpoch=200000,
+        maxEpoch=bot_neural_net.maxEpoch,
     )
 
     if output.exists():
@@ -102,5 +123,6 @@ def offline_training():
             output, previous_errors + errors, append=False, show=True)
         print("Training plot:", plot_path)
 
-# offline_training()
-robocode()
+if __name__ == "__main__":
+    # offline_training()
+    robocode()

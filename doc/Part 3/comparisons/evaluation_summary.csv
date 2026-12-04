@@ -1,0 +1,6 @@
+architecture,learning_rate,momentum,rounds,wins,losses,draws,win_rate_percent,average_reward,source
+5-128-128-6,0.0007,0.1,1000,915,85,0,91.5,112.272,5-128-128-6\n0.0007\m0.1\nn_pretrained_evaluation.csv
+5-128-6,0.0005,0.0,1000,652,345,3,65.2,38.175,5-128-6\n0.0005\m0.0\nn_pretrained_evaluation.csv
+5-256-6,0.002,0.6,1000,285,715,0,28.499999999999996,-59.335,5-256-6\n0.002\m0.6\nn_pretrained_evaluation.csv
+5-32-6,,,1000,462,538,0,46.2,-5.305,5-32-6\cappeeler_nn_pretrained_evaluation.csv
+5-64-64-6,0.001,0.0,1000,948,47,5,94.8,121.135,5-64-64-6\n0.001\m0.0\nn_pretrained_evaluation.csv

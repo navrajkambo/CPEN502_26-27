@@ -87,6 +87,15 @@ PNG using all past and new data. Call it once per training run (using both
 intentional fresh run, use `plotTrainingHistory(path, errors, append=False)` or
 choose a new checkpoint filename.
 
+`offline_training()` in `src/main.py` autosaves weights, cumulative epoch CSV,
+and the plot every 1,000 completed epochs (`autosave_interval`). A caught Ctrl+C
+also saves current weights and all completed errors before returning. PyCharm's
+first Debug Stop click normally sends this soft interrupt; allow saving to
+finish rather than clicking Stop again. If the debugger forcibly terminates
+Python, only the latest successful autosave is available. CSV and PNG files are
+replaced using complete temporary files to preserve previous versions if writing
+is interrupted. Restart the debug session after code changes to enable this.
+
 This replaces the specified NN checkpoint with the pretrained model. Use a new
 filename if retaining an earlier run. `min_updates` requires every action in a
 retained state to meet that count. Set it to zero to include all entries, including

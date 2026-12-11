@@ -19,7 +19,8 @@ class BotNeuralNet:
     n : float = 0.001 # learning rate
     m : float = 0.0 # momentum
     e : float = 0.25 # epsilon
-    g : float = 0.95 # gamma
+    g : float = 0.0 # gamma: run 0.0, then 0.5 (existing 0.95 results are preserved)
+    training : bool = True # False for a separate greedy evaluation of this gamma
     maxEpoch : int = 40000
 
     @property
@@ -28,7 +29,13 @@ class BotNeuralNet:
 
     @property
     def online_path(self) -> str:
-        return f"5{''.join(['-' + str(net.neurons) for net in self.network])}-6/n{self.n}/m{self.m}/e{self.e}/nn_online.npz"
+        base = f"5{''.join(['-' + str(net.neurons) for net in self.network])}-6/n{self.n}/m{self.m}/e{self.e}"
+        # Preserve the location of the completed gamma=0.95 experiment.
+        return f"{base}/nn_online.npz" if self.g == 0.95 else f"{base}/gamma{self.g:g}/nn_online.npz"
+
+    def prepare_online(self, project_root=None):
+        from gamma_experiment import prepare_checkpoint
+        return prepare_checkpoint(self, project_root)
 
     @property
     def layers(self) -> list[Layer]:
@@ -37,16 +44,18 @@ class BotNeuralNet:
 bot_neural_net = BotNeuralNet()
 
 def robocode():
+    checkpoint = bot_neural_net.prepare_online()
+    print("Mode:", "online Q-learning" if bot_neural_net.training else "greedy evaluation (no learning)")
+    print("Checkpoint:", checkpoint)
     rc = RoboCode(path=str(Path(__file__).resolve().parent / "robocode"))
     atexit.register(rc.stop)
 
     # Start the server and GUI
     rc.start()
 
-    # Do something with RoboCode
-    time.sleep(30)
-
-    input("Press any key to exit...")
+    print("Reboot CapPeeler in the GUI after changing gamma or training mode.")
+    print("Use the same opponent and arena; train 20000 rounds, then evaluate 20000 rounds.")
+    input("Press Enter AFTER the battle finishes to exit...")
 
     # Close both
     rc.stop()

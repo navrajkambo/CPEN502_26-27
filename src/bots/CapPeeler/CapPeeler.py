@@ -328,20 +328,21 @@ class CapPeeler(Bot):
 def main():
     from main import bot_neural_net
 
+    checkpoint = bot_neural_net.prepare_online()
     bot = CapPeeler(
         backend="nn",  # 'lut' for the Part 2 agent
         nn_hidden_nodes=bot_neural_net.layers,
         nn_learning_rate=bot_neural_net.n,
         nn_momentum=bot_neural_net.m,
         epsilon_start=bot_neural_net.e,
-        epsilon_zero_at_battle=7000,
+        epsilon_zero_at_battle=None, # preserve the prepared/saved exploration schedule
         epsilon_decay=EpsilonSchedule.Decay.kLinearPerf,  # or EpsilonSchedule.Decay.kStep
         epsilon_perf_interval=200,
         epsilon_perf_rounds=10,
         algorithm=LUTInterface.Algorithm.kQLearning,  # or LUTInterface.Algorithm.kSarsa
         reward_mode=LUTInterface.RewardMode.kIntermediate,  # or LUTInterface.RewardMode.kTerminal
-        training=True,  # False for greedy evaluation without learning or saving
-        table_path=SOURCE_DIR.parent / "training" / "qlearning-nn-bipolarsigmoid" / bot_neural_net.online_path,
+        training=bot_neural_net.training,
+        table_path=checkpoint, # includes the selected gamma, already set in the checkpoint
         seed=None, # Set an integer for repeatable initialization and exploration.
         diagnostics_enabled=True, # ChatGPT (in an attempt to diagnose freezing UI)
     )

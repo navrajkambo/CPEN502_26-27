@@ -15,6 +15,7 @@ class GammaExperimentTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             config = BotNeuralNet()
+            config.initialization = "pretrained"
             source = root / "training/qlearning-nn-bipolarsigmoid" / config.pretrain_path
             pretrained = NNAgent(hiddenNodes=config.layers, seed=9, learningRate=.02)
             pretrained.episodes = 55
@@ -57,9 +58,44 @@ class GammaExperimentTests(unittest.TestCase):
 
     def test_gamma_095_keeps_existing_results_path(self):
         config = BotNeuralNet()
+        config.initialization = "pretrained"
         config.g = .95
         self.assertTrue(config.online_path.endswith("e0.25/nn_online.npz"))
         self.assertNotIn("gamma", config.online_path)
+
+    def test_random_runs_match_across_gamma_and_resume_without_pretrained_file(self):
+        with TemporaryDirectory() as directory:
+            config = BotNeuralNet()
+            config.initialization = "random"
+            config.seed = 42
+            first_weights = None
+            paths = []
+            for gamma in (0., .5, .95):
+                config.g = gamma
+                path = config.prepare_online(directory)
+                paths.append(path)
+                restored = NNAgent(hiddenNodes=config.layers)
+                restored.loadWeights(path)
+                self.assertEqual(restored.gamma, gamma)
+                self.assertEqual(restored.episodes, 0)
+                if first_weights is None:
+                    first_weights = [w.copy() for w in restored.network.weights]
+                for expected, actual in zip(first_weights, restored.network.weights):
+                    np.testing.assert_array_equal(expected, actual)
+                restored.network.weights[0][0, 0] += .2
+                restored.episodes = 500
+                restored.decay_epsilon()
+                restored.saveWeights(path)
+                saved = path.read_bytes()
+                config.prepare_online(directory)
+                self.assertEqual(path.read_bytes(), saved)
+            self.assertEqual(len(set(paths)), 3)
+            config.seed = 43
+            other_path = config.prepare_online(directory)
+            self.assertNotIn(other_path, paths)
+            other = NNAgent(hiddenNodes=config.layers)
+            other.loadWeights(other_path)
+            self.assertFalse(np.array_equal(first_weights[0], other.network.weights[0]))
 
 
 if __name__ == '__main__':

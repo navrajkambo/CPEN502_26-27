@@ -1,0 +1,481 @@
+{
+  "threadDump": {
+    "formatVersion": 2,
+    "processId": 31996,
+    "time": "2026-11-19T04:23:24.111268800Z",
+    "runtimeVersion": "27.0.1.0.3+1-2",
+    "threadContainers": [
+      {
+        "container": "<root>",
+        "parent": null,
+        "owner": null,
+        "threads": [
+          {
+            "tid": 14,
+            "time": "2026-11-19T04:23:24.121415700Z",
+            "name": "Reference Handler",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/java.lang.ref.Reference.waitForReferencePendingList(Native Method)",
+              "java.base\/java.lang.ref.Reference.processPendingReferences(Reference.java:240)",
+              "java.base\/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:202)"
+            ]
+          },
+          {
+            "tid": 15,
+            "time": "2026-11-19T04:23:24.123526900Z",
+            "name": "Finalizer",
+            "state": "WAITING",
+            "waitingOn": "java.lang.Object@b730349",
+            "stack": [
+              "java.base\/java.lang.Object.wait0(Native Method)",
+              "java.base\/java.lang.Object.wait(Object.java:391)",
+              "java.base\/java.lang.Object.wait(Object.java:353)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:136)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:214)",
+              "java.base\/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:165)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 4,
+                "locks": [
+                  "java.lang.Object@b730349"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 16,
+            "time": "2026-11-19T04:23:24.128064600Z",
+            "name": "Signal Dispatcher",
+            "state": "RUNNABLE",
+            "stack": [
+            ]
+          },
+          {
+            "tid": 17,
+            "time": "2026-11-19T04:23:24.128064600Z",
+            "name": "Attach Listener",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/jdk.internal.vm.ThreadSnapshot.create(Native Method)",
+              "java.base\/jdk.internal.vm.ThreadSnapshot.of(ThreadSnapshot.java:63)",
+              "java.base\/jdk.internal.vm.ThreadDumper.dumpThread(ThreadDumper.java:348)",
+              "java.base\/jdk.internal.vm.ThreadDumper.dumpThreads(ThreadDumper.java:323)",
+              "java.base\/jdk.internal.vm.ThreadDumper.dumpThreadsToJson(ThreadDumper.java:294)",
+              "java.base\/jdk.internal.vm.ThreadDumper.dumpThreadsToFile(ThreadDumper.java:131)",
+              "java.base\/jdk.internal.vm.ThreadDumper.dumpThreadsToJson(ThreadDumper.java:89)"
+            ]
+          },
+          {
+            "tid": 32,
+            "time": "2026-11-19T04:23:24.128064600Z",
+            "name": "Notification Thread",
+            "state": "RUNNABLE",
+            "stack": [
+            ]
+          },
+          {
+            "tid": 33,
+            "time": "2026-11-19T04:23:24.128064600Z",
+            "name": "Common-Cleaner",
+            "state": "TIMED_WAITING",
+            "stack": [
+              "java.base\/java.lang.Object.wait0(Native Method)",
+              "java.base\/java.lang.Object.wait(Object.java:391)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:122)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:200)",
+              "java.base\/jdk.internal.ref.CleanerImpl.run(CleanerImpl.java:146)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)",
+              "java.base\/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 3,
+                "locks": [
+                  "java.lang.Object@7969b891"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 37,
+            "time": "2026-11-19T04:23:24.129092500Z",
+            "name": "Java2D Disposer",
+            "state": "WAITING",
+            "stack": [
+              "java.base\/java.lang.Object.wait0(Native Method)",
+              "java.base\/java.lang.Object.wait(Object.java:391)",
+              "java.base\/java.lang.Object.wait(Object.java:353)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove0(ReferenceQueue.java:136)",
+              "java.base\/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:214)",
+              "java.desktop\/sun.java2d.Disposer.run(Disposer.java:114)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 4,
+                "locks": [
+                  "java.lang.Object@219be5ed"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 38,
+            "time": "2026-11-19T04:23:24.129092500Z",
+            "name": "AWT-Shutdown",
+            "state": "WAITING",
+            "waitingOn": "java.lang.Object@4926097b",
+            "stack": [
+              "java.base\/java.lang.Object.wait0(Native Method)",
+              "java.base\/java.lang.Object.wait(Object.java:391)",
+              "java.base\/java.lang.Object.wait(Object.java:353)",
+              "java.desktop\/sun.awt.AWTAutoShutdown.run(AWTAutoShutdown.java:290)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 3,
+                "locks": [
+                  "java.lang.Object@4926097b"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 39,
+            "time": "2026-11-19T04:23:24.130087500Z",
+            "name": "AWT-Windows",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.desktop\/sun.awt.windows.WToolkit.eventLoop(Native Method)",
+              "java.desktop\/sun.awt.windows.WToolkit.run(WToolkit.java:271)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ]
+          },
+          {
+            "tid": 51,
+            "time": "2026-11-19T04:23:24.130087500Z",
+            "name": "AWT-EventQueue-0",
+            "state": "WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@72fd8f07"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)",
+              "java.base\/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)",
+              "java.base\/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)",
+              "java.desktop\/java.awt.EventQueue.getNextEvent(EventQueue.java:527)",
+              "java.desktop\/java.awt.EventDispatchThread.pumpOneEventForFilters(EventDispatchThread.java:190)",
+              "java.desktop\/java.awt.EventDispatchThread.pumpEventsForFilter(EventDispatchThread.java:124)",
+              "java.desktop\/java.awt.EventDispatchThread.pumpEventsForHierarchy(EventDispatchThread.java:113)",
+              "java.desktop\/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:109)",
+              "java.desktop\/java.awt.EventDispatchThread.pumpEvents(EventDispatchThread.java:101)",
+              "java.desktop\/java.awt.EventDispatchThread.run(EventDispatchThread.java:90)"
+            ]
+          },
+          {
+            "tid": 52,
+            "time": "2026-11-19T04:23:24.131104700Z",
+            "name": "TimerQueue",
+            "state": "WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@5f3ba623"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)",
+              "java.base\/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)",
+              "java.base\/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)",
+              "java.base\/java.util.concurrent.DelayQueue.take(DelayQueue.java:243)",
+              "java.desktop\/javax.swing.TimerQueue.run(TimerQueue.java:154)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ]
+          },
+          {
+            "tid": 56,
+            "time": "2026-11-19T04:23:24.132100600Z",
+            "name": "DestroyJavaVM",
+            "state": "RUNNABLE",
+            "stack": [
+            ]
+          },
+          {
+            "tid": 61,
+            "time": "2026-11-19T04:23:24.132100600Z",
+            "name": "VirtualThread-unblocker",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/java.lang.VirtualThread.takeVirtualThreadListToUnblock(Native Method)",
+              "java.base\/java.lang.VirtualThread.unblockVirtualThreads(VirtualThread.java:1417)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)",
+              "java.base\/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)"
+            ]
+          },
+          {
+            "tid": 86,
+            "time": "2026-11-19T04:23:24.132100600Z",
+            "name": "BootProcess-StdOut-Thread",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/java.io.FileInputStream.readBytes(Native Method)",
+              "java.base\/java.io.FileInputStream.read(FileInputStream.java:281)",
+              "java.base\/java.lang.Process$PipeInputStream.read(Process.java:1116)",
+              "java.base\/java.io.BufferedInputStream.read1(BufferedInputStream.java:328)",
+              "java.base\/java.io.BufferedInputStream.read(BufferedInputStream.java:388)",
+              "java.base\/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:279)",
+              "java.base\/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:322)",
+              "java.base\/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:186)",
+              "java.base\/java.io.InputStreamReader.read(InputStreamReader.java:183)",
+              "java.base\/java.io.BufferedReader.fill(BufferedReader.java:166)",
+              "java.base\/java.io.BufferedReader.readLine(BufferedReader.java:333)",
+              "java.base\/java.io.BufferedReader.readLine(BufferedReader.java:400)",
+              "dev.robocode.tankroyale.gui.util.LineReaderThread.start$lambda$0(LineReaderThread.kt:27)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 4,
+                "locks": [
+                  "java.io.BufferedInputStream@49523638"
+                ]
+              },
+              {
+                "depth": 7,
+                "locks": [
+                  "java.io.InputStreamReader@2ce4288b"
+                ]
+              },
+              {
+                "depth": 10,
+                "locks": [
+                  "java.io.InputStreamReader@2ce4288b"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 87,
+            "time": "2026-11-19T04:23:24.133102600Z",
+            "name": "BootProcess-StdErr-Thread",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/java.io.FileInputStream.readBytes(Native Method)",
+              "java.base\/java.io.FileInputStream.read(FileInputStream.java:281)",
+              "java.base\/java.lang.Process$PipeInputStream.read(Process.java:1116)",
+              "java.base\/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:279)",
+              "java.base\/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:322)",
+              "java.base\/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:186)",
+              "java.base\/java.io.InputStreamReader.read(InputStreamReader.java:183)",
+              "java.base\/java.io.BufferedReader.fill(BufferedReader.java:166)",
+              "java.base\/java.io.BufferedReader.readLine(BufferedReader.java:333)",
+              "java.base\/java.io.BufferedReader.readLine(BufferedReader.java:400)",
+              "dev.robocode.tankroyale.gui.util.LineReaderThread.start$lambda$0(LineReaderThread.kt:27)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 5,
+                "locks": [
+                  "java.io.InputStreamReader@32ff0fa7"
+                ]
+              },
+              {
+                "depth": 8,
+                "locks": [
+                  "java.io.InputStreamReader@32ff0fa7"
+                ]
+              }
+            ]
+          },
+          {
+            "tid": 70,
+            "time": "2026-11-19T04:23:24.134102300Z",
+            "virtual": true,
+            "name": "HttpClient-2-SelectorManager",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/sun.nio.ch.WEPoll.wait(Native Method)",
+              "java.base\/sun.nio.ch.WEPollSelectorImpl.doSelect(WEPollSelectorImpl.java:108)",
+              "java.base\/sun.nio.ch.SelectorImpl.lockAndDoSelect(SelectorImpl.java:130)",
+              "java.base\/sun.nio.ch.SelectorImpl.select(SelectorImpl.java:142)",
+              "java.net.http\/jdk.internal.net.http.HttpClientImpl$SelectorManager.run(HttpClientImpl.java:1509)",
+              "java.base\/java.lang.VirtualThread.run(VirtualThread.java:470)"
+            ],
+            "monitorsOwned": [
+              {
+                "depth": 2,
+                "locks": [
+                  "sun.nio.ch.Util$2@30f7bd65",
+                  "sun.nio.ch.WEPollSelectorImpl@68ccaeb5"
+                ]
+              }
+            ],
+            "carrier": 64
+          }
+        ],
+        "threadCount": 16
+      },
+      {
+        "container": "java.util.concurrent.ScheduledThreadPoolExecutor@c5a0b74",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+          {
+            "tid": 89,
+            "time": "2026-11-19T04:23:24.137104300Z",
+            "name": "Thread-7",
+            "state": "TIMED_WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@8c1445f"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.locks.LockSupport.parkNanos(LockSupport.java:271)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.awaitNanos(AbstractQueuedSynchronizer.java:1804)",
+              "java.base\/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:1166)",
+              "java.base\/java.util.concurrent.ScheduledThreadPoolExecutor$DelayedWorkQueue.take(ScheduledThreadPoolExecutor.java:883)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ]
+          }
+        ],
+        "threadCount": 1
+      },
+      {
+        "container": "java.util.concurrent.ThreadPoolExecutor@542f8403",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+        ],
+        "threadCount": 0
+      },
+      {
+        "container": "java.util.concurrent.ThreadPoolExecutor@2f7a2457",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+        ],
+        "threadCount": 0
+      },
+      {
+        "container": "sun.awt.shell.Win32ShellFolderManager2$ComInvoker@200a570f",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+          {
+            "tid": 42,
+            "time": "2026-11-19T04:23:24.139099300Z",
+            "name": "Swing-Shell",
+            "state": "WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject@7106b50"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.locks.LockSupport.park(LockSupport.java:369)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)",
+              "java.base\/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:4367)",
+              "java.base\/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:4313)",
+              "java.base\/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1753)",
+              "java.base\/java.util.concurrent.LinkedBlockingQueue.take(LinkedBlockingQueue.java:435)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1016)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1076)",
+              "java.base\/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)",
+              "java.desktop\/sun.awt.shell.Win32ShellFolderManager2$ComInvoker$1.run(Win32ShellFolderManager2.java:525)",
+              "java.base\/java.lang.Thread.run(Thread.java:1527)"
+            ]
+          }
+        ],
+        "threadCount": 1
+      },
+      {
+        "container": "ForkJoinPool.commonPool\/jdk.internal.vm.SharedThreadContainer@3262ecdf",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+        ],
+        "threadCount": 0
+      },
+      {
+        "container": "ForkJoinPool-1\/jdk.internal.vm.SharedThreadContainer@3a88b1cf",
+        "parent": "<root>",
+        "owner": null,
+        "threads": [
+          {
+            "tid": 63,
+            "time": "2026-11-19T04:23:24.139099300Z",
+            "name": "ForkJoinPool-1-worker-1",
+            "state": "WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.ForkJoinPool@3869f97d"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)",
+              "java.base\/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)",
+              "java.base\/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)",
+              "java.base\/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)"
+            ]
+          },
+          {
+            "tid": 64,
+            "time": "2026-11-19T04:23:24.139099300Z",
+            "name": "ForkJoinPool-1-worker-2",
+            "state": "RUNNABLE",
+            "stack": [
+              "java.base\/jdk.internal.vm.Continuation.run(Continuation.java:251)",
+              "java.base\/java.lang.VirtualThread.runContinuation(VirtualThread.java:295)",
+              "java.base\/java.util.concurrent.ForkJoinTask$AdaptedRunnableAction.exec(ForkJoinTask.java:1592)",
+              "java.base\/java.util.concurrent.ForkJoinTask.doExec(ForkJoinTask.java:507)",
+              "java.base\/java.util.concurrent.ForkJoinPool$WorkQueue.topLevelExec(ForkJoinPool.java:1450)",
+              "java.base\/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2019)",
+              "java.base\/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)"
+            ]
+          },
+          {
+            "tid": 71,
+            "time": "2026-11-19T04:23:24.140104700Z",
+            "name": "ForkJoinPool-1-worker-3",
+            "state": "WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.ForkJoinPool@3869f97d"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)",
+              "java.base\/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)",
+              "java.base\/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)",
+              "java.base\/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)"
+            ]
+          },
+          {
+            "tid": 93,
+            "time": "2026-11-19T04:23:24.140104700Z",
+            "name": "ForkJoinPool-1-worker-4",
+            "state": "TIMED_WAITING",
+            "parkBlocker": {
+              "object": "java.util.concurrent.ForkJoinPool@3869f97d"
+            },
+            "stack": [
+              "java.base\/jdk.internal.misc.Unsafe.park(Native Method)",
+              "java.base\/java.util.concurrent.ForkJoinPool.awaitWork(ForkJoinPool.java:2109)",
+              "java.base\/java.util.concurrent.ForkJoinPool.deactivate(ForkJoinPool.java:2063)",
+              "java.base\/java.util.concurrent.ForkJoinPool.runWorker(ForkJoinPool.java:2027)",
+              "java.base\/java.util.concurrent.ForkJoinWorkerThread.run(ForkJoinWorkerThread.java:187)"
+            ]
+          }
+        ],
+        "threadCount": 4
+      }
+    ]
+  }
+}

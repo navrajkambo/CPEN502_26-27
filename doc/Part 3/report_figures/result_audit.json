@@ -1,0 +1,129 @@
+{
+  "rmse": 0.014797492803966502,
+  "half_sse": 0.04992420086862441,
+  "states": 76,
+  "targets": 456,
+  "results": [
+    {
+      "group": "pretrained",
+      "gamma": 0.0,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\gamma0\\nn_online.csv",
+      "sha256": "e0f5f4b38516ac15b3b53444f592296e9efeaf6277bd7c46d1a0a6a164cd7c50",
+      "n": 20000,
+      "wins": 13694,
+      "win": 68.47,
+      "reward": 42.6449
+    },
+    {
+      "group": "pretrained",
+      "gamma": 0.0,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\gamma0\\nn_online_evaluation.csv",
+      "sha256": "2fde3af6758f233182b60fb40290fb7563c35e276be3c0fb3605ec7c96479a7b",
+      "n": 63,
+      "wins": 61,
+      "win": 96.82539682539682,
+      "reward": 137.77777777777777
+    },
+    {
+      "group": "random",
+      "gamma": 0.0,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\random\\seed42\\gamma0\\nn_online.csv",
+      "sha256": "2197e131a2d6033dcaf3280afd7b5ce022b0a1c775ad980e84e3ca26cf6d8829",
+      "n": 20000,
+      "wins": 3985,
+      "win": 19.925,
+      "reward": -121.09305
+    },
+    {
+      "group": "random",
+      "gamma": 0.0,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\random\\seed42\\gamma0\\nn_online_evaluation.csv",
+      "sha256": "da1dea78a7441c8f8eae13b3cdf10841c3df17509798e624a53cd92c18951e09",
+      "n": 20000,
+      "wins": 48,
+      "win": 0.24,
+      "reward": -150.31155
+    },
+    {
+      "group": "pretrained",
+      "gamma": 0.5,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\gamma0.5\\nn_online.csv",
+      "sha256": "bc50189afc028a0eaed625828a6cd11fce2ecfaafa0a1b21ddcf21c9bd3bd2fa",
+      "n": 20000,
+      "wins": 2947,
+      "win": 14.735,
+      "reward": -144.1551
+    },
+    {
+      "group": "pretrained",
+      "gamma": 0.5,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\gamma0.5\\nn_online_evaluation.csv",
+      "sha256": "5423d7a77b16721ce9ece4bd993abbbad54b2d5c0701f6c499f522d4050cd322",
+      "n": 20000,
+      "wins": 0,
+      "win": 0.0,
+      "reward": -170.31405
+    },
+    {
+      "group": "random",
+      "gamma": 0.5,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\random\\seed42\\gamma0.5\\nn_online.csv",
+      "sha256": "d3cabfdaee000afa2b0ca85bfcf4194fe0d5440581bd9653fad2d57c80908055",
+      "n": 20000,
+      "wins": 16048,
+      "win": 80.24,
+      "reward": 82.66285
+    },
+    {
+      "group": "random",
+      "gamma": 0.5,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\random\\seed42\\gamma0.5\\nn_online_evaluation.csv",
+      "sha256": "edd20da9248f11286f6503092cb7271d6ebfcdaba6e053a9798c1d25dabcf797",
+      "n": 20000,
+      "wins": 19552,
+      "win": 97.76,
+      "reward": 140.6812
+    },
+    {
+      "group": "pretrained",
+      "gamma": 0.95,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\nn_online.csv",
+      "sha256": "28205bcb2fa49c108c1a946a8eb8e2dd064edaaa63f2bc8f7f4a2971921a7323",
+      "n": 20000,
+      "wins": 17329,
+      "win": 86.645,
+      "reward": 104.7419
+    },
+    {
+      "group": "pretrained",
+      "gamma": 0.95,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\nn_online_evaluation.csv",
+      "sha256": "edfa8e3fabd91607cdf05908a5f1c433a6436ebaa7792350946a016119b57f43",
+      "n": 20000,
+      "wins": 19564,
+      "win": 97.82,
+      "reward": 140.846
+    },
+    {
+      "group": "random",
+      "gamma": 0.95,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\random\\seed42\\gamma0.95\\nn_online.csv",
+      "sha256": "7a2057b9ac790c540bfa6e6cd2dcda1b45136347cd915a3a2821cc253d435446",
+      "n": 9972,
+      "wins": 8029,
+      "win": 80.515443241075,
+      "reward": 84.58955074207782
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+"""Rebuild the Part 3 draft and figures from saved data, without changing runs.
+
+Uses stdlib OOXML with the user's Word template, plus numpy/matplotlib.
+Run from the project root with .venv/Scripts/python.exe.
+"""
+import base64
+import copy
+import csv
+import hashlib
+import html
+import json
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from xml.etree import ElementTree as E
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
+import numpy as np
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from NNAgent import NNAgent
+from NNInterface import Layer
+from BaseInterface import ACTIV
+
+REPORT = HERE / '[kambo-navraj]_[23152151]_CPEN502_Part_[3].docx'
+FIGS = HERE / 'report_figures'
+FIGS.mkdir(exist_ok=True)
+W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+NS = {'w': W}
+for prefix, uri in [('w', W), ('r', R), ('m', 'http://schemas.openxmlformats.org/officeDocument/2006/math'),
+                    ('wp', 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'),
+                    ('a', 'http://schemas.openxmlformats.org/drawingml/2006/main'),
+                    ('pic', 'http://schemas.openxmlformats.org/drawingml/2006/picture')]:
+    E.register_namespace(prefix, uri)
+
+
+def read_csv(p):
+    with p.open(encoding='utf-8-sig', newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def stats(rows):
+    n = len(rows)
+    return dict(n=n, wins=sum(r['outcome'] == 'win' for r in rows),
+                win=100*sum(r['outcome'] == 'win' for r in rows)/n,
+                reward=float(np.mean([float(r['reward']) for r in rows])))
+
+
+def rolling(x, n=200):
+    a = np.asarray(x, float)
+    c = np.r_[0., np.cumsum(a)]
+    return (c[n:] - c[:-n])/n
+
+
+BASE = ROOT / 'training/qlearning-nn-bipolarsigmoid'
+SELECTED = BASE / '5-64-64-6/n0.001/m0.0/nn_pretrained.npz'
+RUNROOT = SELECTED.parent / 'e0.25'
+pre = {}
+random = {}
+audit = []
+for gamma, suffix in [(0., 'gamma0'), (.5, 'gamma0.5'), (.95, '')]:
+    for group, folder in [('pretrained', RUNROOT/suffix), ('random', RUNROOT/'random/seed42'/f'gamma{gamma:g}')]:
+        p = folder/'nn_online.npz'
+        if not p.exists():
+            continue
+        with np.load(p, allow_pickle=False) as d:
+            meta = json.loads(str(d['metadata'].item()))
+        run = dict(path=p, meta=meta)
+        for name, f in [('train', p.with_suffix('.csv')), ('eval', p.with_name('nn_online_evaluation.csv'))]:
+            if f.exists():
+                rows = read_csv(f)
+                if rows:
+                    run[name] = rows
+                    audit.append(dict(group=group, gamma=gamma, phase=name, source=str(f.relative_to(ROOT)),
+                                      sha256=hashlib.sha256(f.read_bytes()).hexdigest(), **stats(rows)))
+        (pre if group == 'pretrained' else random)[gamma] = run
+
+agent = NNAgent(hiddenNodes=[Layer(64, ACTIV.kBipolar), Layer(64, ACTIV.kBipolar)])
+agent.loadWeights(SELECTED)
+agent.network.loadTrainingSet(ROOT/'training/qlearning/cappeeler.npz', arena_size=agent.arena_size, min_updates=5)
+samples = agent.network.trainingSet['LUT']
+errors = []
+for x, y in samples.items():
+    agent.network.inputs = np.array(x)
+    errors.extend(agent.network.fwdProp()-y)
+half_sse = float(.5*np.square(errors).sum())
+rmse = float(np.sqrt(np.mean(np.square(errors))))
+
+
+def save_figure(fig, name):
+    p = FIGS / (name+'.png')
+    fig.savefig(p, dpi=220, bbox_inches='tight')
+    fig.savefig(p.with_suffix('.pdf'), bbox_inches='tight')
+    plt.close(fig)
+    return p
+
+
+plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})
+fig, axes = plt.subplots(3, 1, figsize=(9, 6.5))
+def box(ax, x, y, text, width=.25):
+    ax.add_patch(FancyBboxPatch((x,y),width,.34,boxstyle='round,pad=.015',fc='#edf2f7',ec='#24415d'))
+    ax.text(x+width/2,y+.17,text,ha='center',va='center',fontsize=10)
+def arrow(ax, start, end):
+    ax.annotate('',xy=end,xytext=start,arrowprops={'arrowstyle':'->','color':'#24415d'})
+for ax in axes:
+    ax.set(xlim=(0,1.05),ylim=(0,1));ax.axis('off')
+axes[0].set_title('Option 1: one network, state + selected action → one Q-value',loc='left',fontsize=11)
+box(axes[0],.02,.35,'State x(s)\n+ action encoding');box(axes[0],.40,.35,'Shared neural net');box(axes[0],.78,.35,'Q(s, a)',.19)
+arrow(axes[0],(.28,.52),(.38,.52));arrow(axes[0],(.67,.52),(.76,.52))
+axes[1].set_title('Option 2: one network, state → all six Q-values (selected)',loc='left',fontsize=11)
+box(axes[1],.02,.35,'5 continuous inputs');box(axes[1],.40,.35,'64 → 64\nbipolar hidden layers');box(axes[1],.78,.35,'6 linear outputs',.19)
+arrow(axes[1],(.28,.52),(.38,.52));arrow(axes[1],(.67,.52),(.76,.52))
+axes[2].set_title('Option 3: separate state → Q network for each action',loc='left',fontsize=11)
+box(axes[2],.02,.35,'Same state x(s)');box(axes[2],.40,.35,'NN₁, NN₂, …, NN₆');box(axes[2],.78,.35,'Q₁, Q₂, …, Q₆',.19)
+arrow(axes[2],(.28,.52),(.38,.52));arrow(axes[2],(.67,.52),(.76,.52))
+fig.tight_layout(); arch_fig=save_figure(fig,'architectures')
+
+fig, axes = plt.subplots(2,1,figsize=(7.2,8.2))
+architectures=['5-128-6','5-64-64-6']
+training_summary=read_csv(HERE/'comparisons/training_summary.csv')
+for ax, architecture in zip(axes.flat,architectures):
+    for row in training_summary:
+        if row['architecture'] != architecture:continue
+        rows=read_csv(BASE/row['source'])
+        ax.plot([float(x['epoch']) for x in rows],[float(x['half_total_squared_error']) for x in rows],
+                label=f"η={row['learning_rate'] or 'legacy'}, m={row['momentum'] or 'legacy'}",lw=1)
+    ax.axhline(.05,color='black',ls='--',lw=.8)
+    ax.set(title=architecture,xlabel='Epoch',ylabel='Half total squared error',yscale='log')
+    ax.grid(alpha=.2);ax.legend(fontsize=9,ncol=2,loc='upper right')
+fig.tight_layout(); offline_fig=save_figure(fig,'offline_hyperparameters')
+
+def curve_figure(groups, name, title):
+    fig, axes=plt.subplots(2,1,figsize=(9,6),sharex=True)
+    for label, rows in groups:
+        if len(rows)<200:continue
+        x=np.arange(200,len(rows)+1)
+        axes[0].plot(x,rolling([100*(r['outcome']=='win') for r in rows]),label=label,lw=1.1)
+        axes[1].plot(x,rolling([float(r['reward']) for r in rows]),label=label,lw=1.1)
+    axes[0].set(title=title,ylabel='Win rate, last 200 rounds (%)',ylim=(0,102))
+    axes[1].set(ylabel='Mean reward, last 200 rounds',xlabel='Recorded training round')
+    for ax in axes:ax.grid(alpha=.2)
+    axes[0].legend(fontsize=9)
+    fig.tight_layout();return save_figure(fig,name)
+
+online_fig=curve_figure([('γ=0.95, pretrained',pre[.95]['train'])],'online_baseline','Online Q-learning from pretrained weights')
+gamma_fig=curve_figure([(f'γ={g:g}',r['train']) for g,r in pre.items() if 'train' in r],'gamma_pretrained','Discount factors: pretrained initialization')
+random_fig=curve_figure([(f'γ={g:g}',r['train']) for g,r in random.items() if len(r.get('train',[]))>=20000],
+                        'gamma_random','Discount factors: random initialization, seed 42 (completed runs)')
+
+# Preserve original report bytes before replacing the Part 2 copy.
+backup = HERE / 'Part3_original_template.docx.bak'
+if not backup.exists():backup.write_bytes(REPORT.read_bytes())
+with ZipFile(backup) as z:package={n:z.read(n) for n in z.namelist()}
+original_doc=E.fromstring(package['word/document.xml'])
+sect=copy.deepcopy(original_doc.find('.//w:body/w:sectPr',NS))
+doc=E.Element('{'+W+'}document');body=E.SubElement(doc,'{'+W+'}body')
+blocks=[]
+rels=E.fromstring(package['word/_rels/document.xml.rels'])
+rel_ns='http://schemas.openxmlformats.org/package/2006/relationships'
+images={}; figure_count=0; table_count=0
+
+def node(parent, name, text=None, **attrs):
+    e=E.SubElement(parent,'{'+W+'}'+name,{'{'+W+'}'+k:str(v) for k,v in attrs.items()})
+    if text is not None:e.text=text
+    return e
+
+def paragraph(text='',style='Normal',size=None,bold=False,center=False):
+    p=node(body,'p');pr=node(p,'pPr');node(pr,'pStyle',val=style)
+    if center:node(pr,'jc',val='center')
+    r=node(p,'r')
+    if size or bold:
+        rp=node(r,'rPr')
+        if size:node(rp,'sz',val=int(size*2))
+        if bold:node(rp,'b')
+    node(r,'t',text).set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+    return p
+
+def p(text):
+    paragraph(text);blocks.append('<p>'+html.escape(text)+'</p>')
+
+def heading(text, level=1):
+    paragraph(text,f'Heading{level}');blocks.append(f'<h{level}>{html.escape(text)}</h{level}>')
+
+def pagebreak():
+    r=node(node(body,'p'),'r');node(r,'br',type='page');blocks.append('<div class="pagebreak"></div>')
+
+def field(p, instruction, cached='1'):
+    r=node(p,'r');node(r,'fldChar',fldCharType='begin')
+    r=node(p,'r');node(r,'instrText',instruction).set('{http://www.w3.org/XML/1998/namespace}space','preserve')
+    node(node(p,'r'),'fldChar',fldCharType='separate')
+    node(node(p,'r'),'t',cached);node(node(p,'r'),'fldChar',fldCharType='end')
+
+def caption(text, kind='Figure'):
+    global figure_count,table_count
+    if kind=='Figure':figure_count+=1;number=figure_count
+    else:table_count+=1;number=table_count
+    q=paragraph(kind+' ','Caption');field(q,' SEQ '+kind+' \\* ARABIC ',str(number));node(node(q,'r'),'t',' — '+text)
+    blocks.append(f'<p class="caption">{kind} {number} — {html.escape(text)}</p>')
+
+def equation(text):
+    q=node(body,'p');pr=node(q,'pPr');node(pr,'jc',val='center')
+    m='http://schemas.openxmlformats.org/officeDocument/2006/math'
+    eq=E.SubElement(q,'{'+m+'}oMath');rr=E.SubElement(eq,'{'+m+'}r');E.SubElement(rr,'{'+m+'}t').text=text
+    blocks.append('<p class="equation">'+html.escape(text)+'</p>')
+
+def table(headers, rows, title):
+    caption(title,'Table')
+    tb=node(body,'tbl');pr=node(tb,'tblPr');node(pr,'tblStyle',val='TableGrid');node(pr,'tblW',w=0,type='auto')
+    for i,row in enumerate([headers]+rows):
+        tr=node(tb,'tr')
+        if i==0:node(node(tr,'trPr'),'tblHeader')
+        for text in row:
+            tc=node(tr,'tc');cp=node(tc,'tcPr');node(cp,'tcW',w=int(9500/len(headers)),type='dxa')
+            if i==0:node(cp,'shd',fill='E8EEF4')
+            q=node(tc,'p');pp=node(q,'pPr');node(pp,'spacing',before=35,after=35)
+            rr=node(q,'r');rp=node(rr,'rPr');node(rp,'sz',val=20)
+            if i==0:node(rp,'b')
+            node(rr,'t',str(text))
+    blocks.append('<table><thead><tr>'+''.join('<th>'+html.escape(str(x))+'</th>' for x in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>' for row in rows)+'</tbody></table>')
+
+def image(path, title):
+    from PIL import Image
+    w,h=Image.open(path).size
+    cx=int(6.4*914400);cy=int(cx*h/w)
+    key=f'rIdReportImage{len(images)+1}';target=f'media/report_{len(images)+1}.png'
+    images['word/'+target]=path.read_bytes()
+    E.SubElement(rels,'{'+rel_ns+'}Relationship',Id=key,Type=R+'/image',Target=target)
+    q=node(body,'p');pr=node(q,'pPr');node(pr,'keepNext');node(pr,'jc',val='center')
+    drawing=node(node(q,'r'),'drawing')
+    fragment=f'''<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="{R}"><wp:extent cx="{cx}" cy="{cy}"/><wp:docPr id="{100+len(images)}" name="{html.escape(title,quote=True)}" descr="{html.escape(title,quote=True)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="figure.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="{key}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline>'''
+    drawing.append(E.fromstring(fragment))
+    blocks.append('<img alt="'+html.escape(title,quote=True)+'" src="data:image/png;base64,'+base64.b64encode(path.read_bytes()).decode()+'">')
+    caption(title)
+
+def note(text):
+    paragraph('DRAFT — '+text,bold=True)
+    blocks.append('<p class="pending"><b>DRAFT — </b>'+html.escape(text)+'</p>')
+
+
+# Cover uses the Part 2 typography and page dimensions, with Part 3 content.
+for _ in range(4):paragraph('')
+paragraph('CPEN 502: Architecture for Learning Systems','Title',center=True)
+paragraph('ASSIGNMENT #3 — Reinforcement Learning with Backpropagation','Subtitle',center=True)
+paragraph('Navraj Singh Kambo',center=True);paragraph('Student number: 23152151',center=True)
+paragraph('Working draft — completed experiments only',center=True)
+blocks.append('<div class="cover"><h1>CPEN 502: Architecture for Learning Systems</h1><h2>Assignment #3</h2><p>Reinforcement Learning with Backpropagation</p><p>Navraj Singh Kambo · 23152151</p><p>Working draft — completed experiments only</p></div>')
+pagebreak()
+heading('Table of Contents')
+field(paragraph(),' TOC \\o "1-3" \\h \\z \\u ','Update this field in Word to generate page numbers.')
+blocks.append('<p>Introduction · Question 5(a) · Question 5(b) · Question 6(a) · Question 6(b) · Question 6(c) · References · Appendix</p>')
+heading('Table of Figures',2);field(paragraph(),' TOC \\h \\z \\c "Figure" ','Update field in Word.')
+pagebreak()
+heading('Introduction')
+p('This report replaces CapPeeler’s tabular Q-function with a custom feedforward neural network. I first trained the network on the saved Part 2 look-up table (LUT), then used temporal-difference (TD) updates during battle. The experiments compare offline learning parameters, network architectures, and discount factors. Win rate and accumulated round reward measure battle performance.')
+note('Question 6(c) replay experiments remain to be implemented and measured. The random-initialization γ = 0.95 experiment is in progress and is excluded from completed-result comparisons. Opponent name and fixed battle-rule settings must be confirmed before submission; these are not stored in the CSVs.')
+heading('Implementation and common battle settings',2)
+p('The six actions are forward, backward, left, right, fire, and face enemy. Each selected action lasts five ticks. Radar scanning and gun tracking remain independent of the learned action choice. FIRE requests a power-3 bullet only when the target is fresh, the gun error is at most 10 degrees, and own energy exceeds 3. A scan remains fresh for 30 ticks. There is no hand-coded dodging or orbiting policy.')
+table(['Event','Reward'],[['Bullet hits opponent','+10'],['Hit by bullet','−10'],['Hit wall','−5'],['Collide with bot','−3'],['Win round','+100'],['Lose round','−100']],'Intermediate and terminal rewards used in the recorded NN runs')
+p('The NN uses raw observations transformed into five continuous inputs. Unlike LUT indexing, the live NN path does not replace observations with state-bin indices. With an 800 × 600 arena, its diagonal is 1000; energy is scaled by 100. Sine and cosine encode bearing without a discontinuity at ±180 degrees.')
+equation('x(s) = [ d / √(W² + H²), sin(θ), cos(θ), Eown / 100, Eenemy / 100 ]')
+p('A neural network shares weights across states, which allows interpolation between observed states and reduces dependence on a large quantized table. The disadvantage is interference: updating one state-action pair can alter predictions elsewhere. Nonlinear approximation and changing bootstrap targets can also make online learning unstable [1].')
+pagebreak()
+heading('Question 5 — Neural approximation of the Q-function')
+heading('Question 5(a) — Three architecture options',2)
+image(arch_fig,'Three ways to approximate the six-action Q-function')
+p('Option 1 takes the state and an encoded action as inputs and produces one Q-value. A one-hot action representation would give 11 inputs here: five state features plus six action indicators. Greedy action selection requires evaluating each candidate action. This design shares parameters across actions but introduces an action-encoding choice.')
+p('Option 2 takes only the state and produces one Q-value for every action. I selected this architecture because all six action values are obtained in one forward pass, which also supplies the maximum next-state value required by Q-learning. The selected network is [5, 64, 64, 6], with bipolar sigmoid hidden activations and linear outputs. The outputs must represent unrestricted Q-values, including negative values.')
+p('Option 3 uses six separate networks, one per action. Each network maps the state to a scalar Q-value. This reduces direct parameter sharing between actions, but requires maintaining six sets of weights and evaluating six networks for greedy selection. The selected shared network instead uses 4,934 trainable parameters, including biases.')
+heading('Question 5(b) — Offline training from the LUT',2)
+p('The saved LUT has 108 state rows and six action values per row. Offline examples use a representative continuous observation for each retained bin combination: distances 75, 275 and 700; bearings 0, −90, 180 and 90 degrees; and energies 15, 50 and 85. A row is retained only when every action has at least five recorded updates. This produces 76 training states and 456 scalar Q-value targets. These bin representatives are used to recover static examples from the LUT; live observations remain continuous.')
+p('I used the same five-feature encoder for the LUT examples and battle observations. Offline training minimizes half the total squared error over all retained targets. An epoch visits the training examples and then measures the error using a forward pass over the full static set. The stopping threshold is E ≤ 0.05, rather than RMSE ≤ 0.05.')
+equation('E = ½ Σs Σa [ QLUT(s, a) − Q̂(s, a; w) ]²')
+image(offline_fig,'Offline error against epoch for representative architectures, learning rates η, and momentum m; dashed line is E = 0.05')
+p('I first used a single hidden layer of 32 bipolar neurons. Its recorded error remained near 173.58 after 1,020,000 epochs. Increasing capacity to 128 neurons allowed the LUT fit to reach the threshold. At η = 0.0005, momentum reduced the epochs to threshold from 24,190 (m = 0) to 13,769 (m = 0.3) and 13,250 (m = 0.5). At η = 0.005, the 128-neuron runs reached threshold faster, although faster fitting alone did not establish better battle performance.')
+table(['Network','η','m','Epoch at E ≤ 0.05'],[['5-128-6','0.0005','0','24,190'],['5-128-6','0.0005','0.3','13,769'],['5-128-6','0.005','0.1','2,259'],['5-64-64-6','0.0005','0','7,910'],['5-64-64-6','0.0005','0.5','3,106'],['5-64-64-6','0.001','0','2,339'],['5-64-64-6','0.001','0.1','3,429'],['5-128-128-6','0.0007','0.1','991']],'Selected offline hyperparameter trials from the saved histories')
+p('For [5, 64, 64, 6], η = 0.001 with no momentum reached threshold in 2,339 epochs, compared with 3,429 and 3,357 epochs for momentum 0.1 and 0.2. A trial at η = 0.005 ended after 100 epochs at a large error and did not demonstrate convergence. Some other trials were stopped before reaching threshold; these histories should not be described as proof that their settings can never converge. Epoch counts also do not measure wall-clock training cost across different architectures.')
+p('I selected [5, 64, 64, 6], η = 0.001 and m = 0 as the working model because it fitted the LUT and had the strongest recorded pretrained battle evaluation. A larger [5, 128, 128, 6] model fitted in fewer epochs, but had a lower win rate in its evaluated checkpoint. Each architecture was evaluated using a particular fitted model, so architecture and training history are not independently isolated by this comparison.')
+table(['Network','Evaluation rounds','Win rate','Mean reward'],[['5-32-6','1,000','46.2%','−5.31'],['5-128-6','1,000','65.2%','38.18'],['5-256-6','1,000','28.5%','−59.34'],['5-64-64-6','1,000','94.8%','121.14'],['5-128-128-6','1,000','91.5%','112.27']],'Pretrained saved-model evaluations with greedy actions and learning disabled')
+image(HERE/'comparisons/evaluation_summary.png','Battle performance of the saved pretrained network checkpoints')
+p('The selected checkpoint was re-evaluated directly against the 456 LUT targets when preparing this draft. This reproduces the saved final offline error and gives the following RMS error in Q-value units:')
+equation(f'RMSE = √[ 2E / (76 × 6) ] = √[ 2 × {half_sse:.11f} / 456 ] = {rmse:.8f}')
+p('The small training error measures agreement with the retained LUT examples. It is not a held-out test error and does not guarantee a good policy at all continuous observations. The poor evaluation of the well-fitted 256-neuron checkpoint is an example of why battle measurements are also needed.')
+pagebreak()
+heading('Question 6 — Online reinforcement learning')
+heading('Question 6(a) — Performance metrics and exploration',2)
+p('I use two metrics: win rate, computed as wins divided by recorded completed rounds, and mean accumulated round reward. The reward is the undiscounted sum of the implemented event rewards, even when the TD update uses a nonzero discount factor. Draws contribute to the denominator but are not wins. The report comparison curves use full 200-round rolling windows to make the longer runs readable; the original per-run plots use 50-round windows.')
+p('The baseline starts from the selected pretrained model and uses Q-learning with γ = 0.95, η = 0.001 and momentum 0. Its initial exploration probability is 0.25 and decreases linearly to zero at 7,000 completed episodes. Before that cutoff, the schedule also forces ten greedy rounds every 200 rounds. Learning remains enabled during these short greedy windows and after exploration permanently ends.')
+equation('y = r + γ maxa′ Q̂(s′, a′; w),     δ = y − Q̂(s, a; w)')
+equation('w ← w + η δ ∇w Q̂(s, a; w)     (terminal target: y = r)')
+p('The target is held fixed for each backpropagation. The next-state prediction is computed first; the final forward pass before backpropagation is for the current state, so the cached activations match the example being trained. Only the chosen action’s output target differs from its current prediction. Shared hidden weights can nevertheless alter other action values.')
+image(online_fig,'Baseline online training from pretrained weights; learning continues throughout the run')
+rows=pre[.95]['train']
+table(['Period','Rounds','Win rate','Mean reward'],[[label,f'{len(a):,}',f'{stats(a)["win"]:.2f}%',f'{stats(a)["reward"]:.2f}'] for label,a in [('First 1,000',rows[:1000]),('All training',rows),('Last 1,000',rows[-1000:]),('Frozen evaluation',pre[.95]['eval'])]],'Online baseline training progress and separate frozen evaluation')
+p('The baseline improves from a 45.3% win rate in the first 1,000 rounds to 97.1% in the final 1,000. A separate 20,000-round greedy evaluation of the saved network achieves 97.82% wins and a mean reward of 140.85. Training curves include both policy improvement and the effect of taking fewer exploratory actions; they cannot separate those effects on their own. Stable late win rates support strong measured performance against the chosen opponent, rather than a proof that the neural Q-function has converged everywhere.')
+p('CSV epsilon values are recorded after the end-of-round schedule update, and therefore describe the next round’s probability. For exact classification of greedy windows, the schedule must be evaluated at episode − 1. The comparison figures above plot outcomes and reward by recorded row, which avoids treating a restarted game’s round number as a reset of training progress.')
+pagebreak()
+heading('Question 6(b) — Effect of the discount factor',2)
+p('I compare γ = 0, 0.5 and 0.95. A discount of zero learns immediate decision-interval rewards only. A larger discount gives future rewards more influence, which could help credit movement or aiming choices that lead to later damage or a win. I expected a positive discount to help those delayed effects. However, the intermediate hit and collision rewards already provide frequent feedback, so win rate need not increase monotonically with γ.')
+p('In the first comparison, the γ = 0 and γ = 0.5 experiments both start from the same pretrained checkpoint originally fitted to the γ = 0.95 LUT. Their experiment manifests record matching starting-file hashes. The remaining settings match the baseline: architecture [5, 64, 64, 6], η = 0.001, momentum 0, initial ε = 0.25, the same 7,000-round decay and greedy-window schedule, and 20,000 recorded training rounds.')
+image(gamma_fig,'Discount-factor training comparison from pretrained weights; no smoothing across separate runs')
+table(['γ','Training win rate','Last 1,000 wins','Last 1,000 mean reward','Frozen evaluation wins'],[[f'{g:g}',f'{stats(r["train"])["win"]:.2f}%',f'{stats(r["train"][-1000:])["win"]:.2f}%',f'{stats(r["train"][-1000:])["reward"]:.2f}',f'{stats(r["eval"])["win"]:.2f}%' if 'eval' in r else 'Pending'] for g,r in sorted(pre.items())],'Discount-factor results with pretrained initialization')
+p('The γ = 0 run performs poorly initially, then improves abruptly around recorded round 8,100 and finishes near 98% wins. Exploration had already ended before that improvement, so the end of exploration is not the complete explanation. The γ = 0.5 run briefly performs well, then collapses and ends with no wins in its final 1,000 rounds. These changes are consistent with sensitivity to changing neural predictions and the greedy policy, but the saved metrics do not identify a unique cause. All inspected checkpoint weights are finite.')
+p('The γ = 0 history contains 20,000 CSV rows but its checkpoint records 20,001 episodes. Around the restart after episode 7,328, episode 7,329 is absent from the CSV. The draft statistics use the recorded rows and do not invent the missing outcome. Opponent and battle-rule metadata are not embedded in these logs, so unchanged conditions across restarts must be confirmed.')
+heading('Random-initialization comparison',3)
+p('The pretrained Q-values favour the return definition used to train the original LUT. To examine this dependence, I started a second group from random weights, using seed 42. All three initial-weight hashes match. Each γ has a separate checkpoint, and the other training settings remain the same. Matching an initialization seed does not make the complete battle trajectories identical, because the policies and encountered observations differ.')
+image(random_fig,'Completed random-initialization runs for seed 42; γ = 0.95 remains in progress')
+complete={g:r for g,r in random.items() if len(r.get('train',[]))>=20000}
+table(['γ','Training rounds','Training wins','Frozen evaluation rounds','Frozen evaluation wins'],[[f'{g:g}',f'{len(r["train"]):,}',f'{stats(r["train"])["win"]:.2f}%',f'{len(r["eval"]):,}' if 'eval' in r else 'Pending',f'{stats(r["eval"])["win"]:.2f}%' if 'eval' in r else 'Pending'] for g,r in sorted(complete.items())],'Completed random-initialization experiments (seed 42)')
+p('The random γ = 0 model has only 0.24% wins in its frozen evaluation, whereas random γ = 0.5 achieves 97.76%. This reverses the corresponding pretrained training outcomes and shows why a single run should not be treated as a general ranking of discount factors. The results measure a particular initialization, opponent and training budget. Additional seeds would help assess repeatability.')
+note('Finish random γ = 0.95 training and frozen evaluation, then update this section and the comparison graphs. Frozen evaluations for pretrained γ = 0 and γ = 0.5 are also absent from the current result folders. Do not compare training win rates directly with frozen evaluation win rates as if they were the same measurement.')
+pagebreak()
+heading('Question 6(c) — Experience replay',2)
+note('Implementation and measured n = 1, 10 and 50 comparisons are pending. The following describes the proposed method and the target-network rationale; it is not a completed replay experiment.')
+p('The proposed replay buffer stores the most recent n transitions (state, action, reward, next state, terminal flag). At each decision, the new transition is added, the oldest is discarded when necessary, and every buffered transition receives one update in shuffled order. During buffer warm-up there are fewer than n updates. Targets are recalculated at replay time. Terminal transitions use reward alone. With n = 1 this reduces to the existing single-update method; there must not be an extra original update in addition to the replay loop.')
+p('For the comparison, n = 1, 10 and 50 should use identical initial weights, γ, learning rate, rewards, opponent, arena and exploration schedule. Win rate and mean reward should be plotted over the same training budget, followed by frozen evaluations. Larger n changes both the amount of retained history and the number of backpropagations per decision. Response time should also be checked because the bot must train within the battle timing constraints.')
+p('Replay reuses earlier transitions and randomizes update order. A separate target network changes the source of the bootstrap value: its weights remain fixed between periodic copies from the online network. This reduces the immediate feedback between changing predictions and targets [1]. The assignment does not require implementing this second network. In a γ = 0 experiment, the bootstrap term vanishes, so a target network would not affect the target.')
+equation('y = r + γ maxa′ Q̂(s′, a′; w⁻),     w⁻ ← w periodically')
+heading('Draft completion checklist',2)
+p('Before submission: confirm opponent and fixed arena/battle settings; complete random γ = 0.95 training and evaluation; add the remaining frozen evaluations if used in the comparison; implement and measure experience replay; replace the pending replay text with measured graphs and discussion; verify figure captions, references and table-of-contents fields after final pagination. Current appendix listings describe the implementation at draft generation time and should be refreshed after replay is added.')
+heading('References',1)
+p('[1] V. Mnih et al., “Human-level control through deep reinforcement learning,” Nature, vol. 518, pp. 529–533, 2015. DOI: 10.1038/nature14236. https://doi.org/10.1038/nature14236. Used for the instability, replay and separate-target-network discussion.')
+p('[2] CPEN 502, Part 3 — Reinforcement Learning with Backpropagation: assignment instructions and Questions 5–6, supplied with this project.')
+p('[3] Saved project artifacts: training/qlearning/cappeeler.npz; training/qlearning-nn-bipolarsigmoid/; and doc/Part 3/comparisons/. Exact CSV inputs, file hashes and computed statistics for this draft are recorded in report_figures/result_audit.json.')
+pagebreak();heading('Appendix — Current implementation')
+p('The following are actual Python source listings, using a shared Code Listing style at 8 pt to limit page count. Plotting and draft-generation scripts are excluded. The LUTInterface file is included because it contains the State, Action and EpsilonSchedule definitions used by the neural agent. BaseInterface is included in full. Replay code and its tests will be added after implementation.')
+code_files=['src/bots/CapPeeler/CapPeeler.py','src/NNAgent.py','src/NNInterface.py','src/BaseInterface.py',
+            'src/LUTInterface.py','src/main.py','src/gamma_experiment.py','src/robocode.py','src/BotDiagnostics.py',
+            'test/test_nn_agent.py','test/test_nn_activations.py','test/test_nn_lut_training.py','test/test_gamma_experiment.py']
+for name in code_files:
+    path=ROOT/name
+    if not path.exists():continue
+    heading(name,2)
+    text=path.read_text(encoding='utf-8-sig')
+    for line in text.splitlines():paragraph(line, 'CodeListing')
+    blocks.append('<pre>'+html.escape(text)+'</pre>')
+
+body.append(sect)
+package['word/document.xml']=E.tostring(doc,encoding='utf-8',xml_declaration=True)
+package['word/_rels/document.xml.rels']=E.tostring(rels,encoding='utf-8',xml_declaration=True)
+style='''<w:style w:type="paragraph" w:styleId="CodeListing"><w:name w:val="Code Listing"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="0" w:line="174" w:lineRule="exact"/><w:widowControl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="16"/></w:rPr></w:style>'''
+styles=package['word/styles.xml'].decode('utf-8')
+if 'w:styleId="CodeListing"' not in styles:styles=styles.replace('</w:styles>',style+'</w:styles>')
+package['word/styles.xml']=styles.encode('utf-8')
+for name in list(package):
+    if name.startswith('word/header') and name.endswith('.xml'):
+        is_first=name in ['word/header2.xml','word/header4.xml']
+        package[name]=(f'<w:hdr xmlns:w="{W}"><w:p><w:r><w:t>'+('' if is_first else 'Assignment #3 — CPEN 502')+'</w:t></w:r></w:p></w:hdr>').encode('utf-8')
+settings=package.get('word/settings.xml',b'').decode('utf-8')
+if '</w:settings>' in settings:
+    settings=settings.replace('</w:settings>','<w:updateFields w:val="true"/></w:settings>')
+    package['word/settings.xml']=settings.encode('utf-8')
+package.update(images)
+temporary=REPORT.with_suffix('.docx.tmp')
+with ZipFile(temporary,'w',ZIP_DEFLATED) as z:
+    for name,data in package.items():z.writestr(name,data)
+temporary.replace(REPORT)
+
+css='''@page{size:Letter;margin:.8in .7in .7in .9in}body{font:12pt "Times New Roman",serif;color:#111}h1,h2,h3{font-family:Arial,sans-serif;break-after:avoid}h1{font-size:16pt}h2{font-size:14pt}h3{font-size:12pt}p{margin:6pt 0;line-height:1.15}img{display:block;width:100%;height:auto;max-height:8.1in;object-fit:contain;break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:10pt;margin:8pt 0}td,th{border:1px solid #888;padding:5pt;vertical-align:top}th{background:#e8eef4}tr{break-inside:avoid}thead{display:table-header-group}.caption{font:10pt Arial,sans-serif;margin:6pt 0 10pt;break-before:avoid}.equation{text-align:center;font:12pt "Cambria Math",serif}.pagebreak{break-before:page}.cover{height:8in;display:flex;flex-direction:column;justify-content:center;text-align:center}.cover h1,.cover h2{border:0}.pending{border-left:3px solid #a75a13;padding-left:9pt;background:#fff7ed}pre{font:8pt/8.7pt Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:4pt 0}'''
+preview=HERE/'Part3_draft_preview.html'
+preview.write_text('<!doctype html><html><head><meta charset="utf-8"><title>CPEN 502 Part 3 draft</title><style>'+css+'</style></head><body>'+''.join(blocks)+'</body></html>',encoding='utf-8')
+(FIGS/'result_audit.json').write_text(json.dumps(dict(rmse=rmse,half_sse=half_sse,states=len(samples),targets=len(errors),results=audit),indent=2),encoding='utf-8')
+with ZipFile(REPORT) as z:
+    assert z.testzip() is None
+    E.fromstring(z.read('word/document.xml'))
+print('DOCX:',REPORT)
+print('PREVIEW:',preview)
+print('FIGURES:',figure_count,'TABLES:',table_count,'RMSE:',rmse)

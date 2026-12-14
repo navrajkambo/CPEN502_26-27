@@ -23,7 +23,7 @@ class BotNeuralNet:
     initialization : str = "pretrained" # start from the NN fitted to the Part 2 LUT
     experiment : str = "replay" # "replay" for Q6(c), "gamma" for the completed Q6(b) runs
     replay_n : int = 1 # compare 1, 10, 50; n=1 is the single-update baseline
-    replay_backend : str = "cupy" # "cupy" uses the GPU; "numpy" runs the same algorithm on CPU
+    replay_backend : str = "numpy" # "cupy" uses the GPU; "numpy" runs the same algorithm on CPU
     seed : int = 42 # keep fixed across replay sizes; independent exploration/shuffle RNGs
     training : bool = True # False for a separate greedy evaluation of this model
     maxEpoch : int = 20000 # offline epochs only; set battle rounds in the Robocode GUI

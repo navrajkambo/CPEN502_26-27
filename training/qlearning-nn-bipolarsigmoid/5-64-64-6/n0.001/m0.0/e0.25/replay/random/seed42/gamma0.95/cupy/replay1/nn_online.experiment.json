@@ -1,0 +1,22 @@
+{
+  "initialization": "random",
+  "initialization_seed": 42,
+  "initial_weights_sha256": "b09ff61443bf2c41810c4357874fe4134efc0702f4fb1d142bfb12b93c180cad",
+  "starting_checkpoint": null,
+  "starting_checkpoint_sha256": null,
+  "gamma": 0.95,
+  "learning_rate": 0.001,
+  "momentum": 0.0,
+  "experiment": "replay",
+  "replay_size": 1,
+  "replay_backend": "cupy",
+  "replay_method": "shuffled full recent buffer; sequential TD targets recomputed per update",
+  "epsilon_start": 0.25,
+  "epsilon_zero_at": 7000,
+  "epsilon_schedule": "LinearPerf",
+  "performance_interval": 200,
+  "performance_rounds": 10,
+  "exploration_seed": 42,
+  "planned_training_rounds": 20000,
+  "planned_evaluation_rounds": 20000
+}

@@ -1,0 +1,4 @@
+# Optional GPU replay dependencies for the RTX 4060 / CUDA 13 driver.
+# Pin the toolkit below 13.4 to match the installed driver's CUDA 13.3 support.
+cupy-cuda13x==14.2.0
+cuda-toolkit[cublas,cudart,nvrtc]>=13.0,<13.4

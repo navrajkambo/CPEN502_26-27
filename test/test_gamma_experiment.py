@@ -15,6 +15,7 @@ class GammaExperimentTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             config = BotNeuralNet()
+            config.experiment = "gamma"
             config.initialization = "pretrained"
             source = root / "training/qlearning-nn-bipolarsigmoid" / config.pretrain_path
             pretrained = NNAgent(hiddenNodes=config.layers, seed=9, learningRate=.02)
@@ -50,6 +51,7 @@ class GammaExperimentTests(unittest.TestCase):
 
     def test_evaluation_does_not_initialize_new_experiment(self):
         config = BotNeuralNet()
+        config.experiment = "gamma"
         config.training = False
         config.g = .5
         with TemporaryDirectory() as directory:
@@ -58,6 +60,7 @@ class GammaExperimentTests(unittest.TestCase):
 
     def test_gamma_095_keeps_existing_results_path(self):
         config = BotNeuralNet()
+        config.experiment = "gamma"
         config.initialization = "pretrained"
         config.g = .95
         self.assertTrue(config.online_path.endswith("e0.25/nn_online.npz"))
@@ -66,6 +69,7 @@ class GammaExperimentTests(unittest.TestCase):
     def test_random_runs_match_across_gamma_and_resume_without_pretrained_file(self):
         with TemporaryDirectory() as directory:
             config = BotNeuralNet()
+            config.experiment = "gamma"
             config.initialization = "random"
             config.seed = 42
             first_weights = None

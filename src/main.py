@@ -19,9 +19,14 @@ class BotNeuralNet:
     n : float = 0.001 # learning rate
     m : float = 0.0 # momentum
     e : float = 0.25 # epsilon
-    g : float = 0.0 # gamma: run 0.0, then 0.5 (existing 0.95 results are preserved)
-    training : bool = True # False for a separate greedy evaluation of this gamma
-    maxEpoch : int = 40000
+    g : float = 0.95 # gamma: run 0.0, then 0.5 (existing 0.95 results are preserved)
+    initialization : str = "random" # "random" or "pretrained"; separate result folders
+    experiment : str = "replay" # "replay" for Q6(c), "gamma" for the completed Q6(b) runs
+    replay_n : int = 1 # compare 1, 10, 50; n=1 is the single-update baseline
+    replay_backend : str = "cupy" # "cupy" uses the GPU; "numpy" runs the same algorithm on CPU
+    seed : int = 42 # use the SAME seed for all gammas; repeat with 43/44 if desired
+    training : bool = True # False for a separate greedy evaluation of this model
+    maxEpoch : int = 20000
 
     @property
     def pretrain_path(self) -> str:
@@ -30,6 +35,11 @@ class BotNeuralNet:
     @property
     def online_path(self) -> str:
         base = f"5{''.join(['-' + str(net.neurons) for net in self.network])}-6/n{self.n}/m{self.m}/e{self.e}"
+        if self.experiment == "replay":
+            return (f"{base}/replay/{self.initialization}/seed{self.seed}/gamma{self.g:g}/"
+                    f"{self.replay_backend}/replay{self.replay_n}/nn_online.npz")
+        if self.initialization == "random":
+            return f"{base}/random/seed{self.seed}/gamma{self.g:g}/nn_online.npz"
         # Preserve the location of the completed gamma=0.95 experiment.
         return f"{base}/nn_online.npz" if self.g == 0.95 else f"{base}/gamma{self.g:g}/nn_online.npz"
 
@@ -53,7 +63,10 @@ def robocode():
     # Start the server and GUI
     rc.start()
 
-    print("Reboot CapPeeler in the GUI after changing gamma or training mode.")
+    print("Initialization:", bot_neural_net.initialization, "| seed:", bot_neural_net.seed)
+    if bot_neural_net.experiment == "replay":
+        print("Replay n:", bot_neural_net.replay_n, "| backend:", bot_neural_net.replay_backend)
+    print("Reboot CapPeeler in the GUI after changing gamma, seed or training mode.")
     print("Use the same opponent and arena; train 20000 rounds, then evaluate 20000 rounds.")
     input("Press Enter AFTER the battle finishes to exit...")
 

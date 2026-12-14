@@ -53,7 +53,9 @@ class CapPeeler(Bot):
                  backend: str = "lut",
                  nn_learning_rate: float = 0.01,
                  nn_momentum: float = 0.0,
-                 nn_hidden_nodes: list[Layer] | None = None):
+                 nn_hidden_nodes: list[Layer] | None = None,
+                 nn_replay_size: int = 1,
+                 nn_replay_backend: str = "numpy"):
         super().__init__()
 
         self.training = training
@@ -74,7 +76,8 @@ class CapPeeler(Bot):
         # either implementation of choose_action/update/save/load.
         self.qtable = (NNAgent(epsilon=epsilon_start, seed=seed,
                                learningRate=nn_learning_rate, momentum=nn_momentum,
-                               hiddenNodes=nn_hidden_nodes)
+                               hiddenNodes=nn_hidden_nodes, replay_size=nn_replay_size,
+                               replay_backend=nn_replay_backend)
                        if backend == "nn" else LUTInterface(epsilon=epsilon_start, seed=seed))
 
         # Settings come directly from the parameters supplied in main().
@@ -106,6 +109,9 @@ class CapPeeler(Bot):
 
         self.set_event_priority(TickEvent, 0) # process scans, damage and death before each learning decision.
         self._reset_episode()
+        # Compile optional CUDA kernels before bot.start() joins a battle.
+        if backend == "nn" and training:
+            self.qtable.warmup_replay()
         self.diagnostics = None
         if diagnostics_enabled: # NK - tried to diagnose ui freezing issue
             self.diagnostics = BotDiagnostics(self.table_path.with_suffix(".diagnostics.log"))
@@ -334,6 +340,8 @@ def main():
         nn_hidden_nodes=bot_neural_net.layers,
         nn_learning_rate=bot_neural_net.n,
         nn_momentum=bot_neural_net.m,
+        nn_replay_size=bot_neural_net.replay_n if bot_neural_net.experiment == "replay" else 1,
+        nn_replay_backend=bot_neural_net.replay_backend if bot_neural_net.experiment == "replay" else "numpy",
         epsilon_start=bot_neural_net.e,
         epsilon_zero_at_battle=None, # preserve the prepared/saved exploration schedule
         epsilon_decay=EpsilonSchedule.Decay.kLinearPerf,  # or EpsilonSchedule.Decay.kStep

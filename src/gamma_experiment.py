@@ -16,16 +16,22 @@ def prepare_checkpoint(config, project_root=None):
         raise ValueError("initialization must be 'random' or 'pretrained'")
     if type(config.seed) is not int or config.seed < 0:
         raise ValueError("seed must be a nonnegative integer")
+    if config.experiment not in ("gamma", "replay"):
+        raise ValueError("experiment must be 'gamma' or 'replay'")
+    replay_size = config.replay_n if config.experiment == "replay" else 1
+    backend = config.replay_backend if config.experiment == "replay" else "numpy"
     root = Path(project_root) if project_root is not None else Path(__file__).resolve().parent.parent
     base = root / "training" / "qlearning-nn-bipolarsigmoid"
     source, destination = base / config.pretrain_path, base / config.online_path
     # Initial random weights depend on seed/architecture, never gamma.
-    agent = NNAgent(hiddenNodes=config.layers, seed=config.seed)
+    agent = NNAgent(hiddenNodes=config.layers, seed=config.seed,
+                    replay_size=replay_size, replay_backend=backend)
     schedule = EpsilonSchedule(config.e, 7000, EpsilonSchedule.Decay.kLinearPerf, 200, 10)
     if destination.exists():
         agent.loadWeights(destination)
         if (agent.gamma != config.g or agent.network.learningRate != config.n
-                or agent.network.momentum != config.m or agent.epsilon_schedule != schedule):
+                or agent.network.momentum != config.m or agent.epsilon_schedule != schedule
+                or agent.replay_size != replay_size):
             raise ValueError("Checkpoint settings differ from BotNeuralNet. Use a new experiment folder "
                              "rather than changing settings halfway through a comparison.")
         print(f"Resuming gamma={agent.gamma:g}: {agent.episodes} completed training rounds")
@@ -44,6 +50,7 @@ def prepare_checkpoint(config, project_root=None):
         agent.network._lastWeights = [w.copy() for w in agent.network.weights]
         agent.episodes = 0
         agent.rng = np.random.default_rng(config.seed)
+        agent.configure_replay(replay_size, backend, config.seed)
         agent.configure_epsilon(config.e, 7000, EpsilonSchedule.Decay.kLinearPerf, 200, 10)
         agent.saveWeights(destination)
         manifest = {
@@ -55,6 +62,8 @@ def prepare_checkpoint(config, project_root=None):
             "starting_checkpoint_sha256": (hashlib.sha256(source.read_bytes()).hexdigest()
                                            if config.initialization == "pretrained" else None),
             "gamma": config.g, "learning_rate": config.n, "momentum": config.m,
+            "experiment": config.experiment, "replay_size": replay_size, "replay_backend": backend,
+            "replay_method": "shuffled full recent buffer; sequential TD targets recomputed per update",
             "epsilon_start": config.e, "epsilon_zero_at": 7000,
             "epsilon_schedule": "LinearPerf", "performance_interval": 200,
             "performance_rounds": 10, "exploration_seed": config.seed,
@@ -64,6 +73,9 @@ def prepare_checkpoint(config, project_root=None):
         print(f"Initialized gamma={agent.gamma:g} with {config.initialization} weights (seed={config.seed})")
     print(f"learning rate={agent.network.learningRate:g}, momentum={agent.network.momentum:g}, "
           f"epsilon={agent.epsilon:g}, gamma={agent.gamma:g}")
+    print(f"Replay buffer: {agent.replay_size}; numerical backend: {agent.replay_backend}")
+    if config.training:
+        agent.warmup_replay()
     print("Metrics:", destination.with_suffix(".csv") if config.training else
           destination.with_name(destination.stem + "_evaluation.csv"))
     return destination

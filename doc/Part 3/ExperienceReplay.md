@@ -4,7 +4,7 @@ Settings are in `BotNeuralNet` in `src/main.py`:
 
 ```python
 experiment = "replay"
-initialization = "random"
+initialization = "pretrained"
 seed = 42
 g = 0.95
 replay_n = 1         # then 10, then 50
@@ -15,19 +15,22 @@ training = True
 Run `src/main.py`, reboot CapPeeler in the GUI, and train against Tracker for
 20,000 rounds with the same 800 x 600 arena and battle settings. Then set
 `training = False`, restart/reboot, and evaluate for 20,000 rounds. Repeat for
-the other buffer sizes. Each setting starts from the same seed-generated
-weights; it does not continue from the final gamma experiment. Existing replay
+the other buffer sizes. Each setting starts from the same saved NN fitted to
+the gamma=0.95 LUT (`5-64-64-6/n0.001/m0.0/nn_pretrained.npz`); it does not
+continue from the final online gamma experiment. Existing replay
 checkpoints resume without resetting their weights, buffer or shuffle RNG.
 
 Files are under the architecture/learning-rate/momentum/epsilon folder:
 
 ```text
-e0.25/replay/random/seed42/gamma0.95/cupy/replay1/nn_online.npz
-e0.25/replay/random/seed42/gamma0.95/cupy/replay10/nn_online.npz
-e0.25/replay/random/seed42/gamma0.95/cupy/replay50/nn_online.npz
+e0.25/replay/pretrained/seed42/gamma0.95/cupy/replay1/nn_online.npz
+e0.25/replay/pretrained/seed42/gamma0.95/cupy/replay10/nn_online.npz
+e0.25/replay/pretrained/seed42/gamma0.95/cupy/replay50/nn_online.npz
 ```
 
 CPU runs use `numpy` in the path, so changing device does not mix histories.
+Set `initialization = "random"` only for an additional from-scratch comparison;
+those runs also have separate folders.
 Training CSVs and separate `_evaluation.csv` files are beside the checkpoints.
 The manifest records initialization, initial-weight hash, replay method and n.
 

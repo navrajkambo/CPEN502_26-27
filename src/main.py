@@ -19,14 +19,14 @@ class BotNeuralNet:
     n : float = 0.001 # learning rate
     m : float = 0.0 # momentum
     e : float = 0.25 # epsilon
-    g : float = 0.95 # gamma: run 0.0, then 0.5 (existing 0.95 results are preserved)
-    initialization : str = "random" # "random" or "pretrained"; separate result folders
+    g : float = 0.95 # keep fixed while comparing replay sizes for Q6(c)
+    initialization : str = "pretrained" # start from the NN fitted to the Part 2 LUT
     experiment : str = "replay" # "replay" for Q6(c), "gamma" for the completed Q6(b) runs
     replay_n : int = 1 # compare 1, 10, 50; n=1 is the single-update baseline
     replay_backend : str = "cupy" # "cupy" uses the GPU; "numpy" runs the same algorithm on CPU
-    seed : int = 42 # use the SAME seed for all gammas; repeat with 43/44 if desired
+    seed : int = 42 # keep fixed across replay sizes; independent exploration/shuffle RNGs
     training : bool = True # False for a separate greedy evaluation of this model
-    maxEpoch : int = 20000
+    maxEpoch : int = 20000 # offline epochs only; set battle rounds in the Robocode GUI
 
     @property
     def pretrain_path(self) -> str:
@@ -66,8 +66,10 @@ def robocode():
     print("Initialization:", bot_neural_net.initialization, "| seed:", bot_neural_net.seed)
     if bot_neural_net.experiment == "replay":
         print("Replay n:", bot_neural_net.replay_n, "| backend:", bot_neural_net.replay_backend)
-    print("Reboot CapPeeler in the GUI after changing gamma, seed or training mode.")
-    print("Use the same opponent and arena; train 20000 rounds, then evaluate 20000 rounds.")
+    print("Reboot CapPeeler in the GUI after changing replay size, initialization or training mode.")
+    print("Select Tracker and the same 800 x 600 arena; set 20000 rounds in the GUI.")
+    if bot_neural_net.experiment == "replay":
+        print("Train, then set training=False and reboot for evaluation; repeat for replay_n=1,10,50.")
     input("Press Enter AFTER the battle finishes to exit...")
 
     # Close both

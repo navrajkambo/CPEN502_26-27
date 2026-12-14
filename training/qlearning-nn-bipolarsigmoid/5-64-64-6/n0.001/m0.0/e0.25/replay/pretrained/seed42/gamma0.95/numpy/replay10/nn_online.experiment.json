@@ -1,0 +1,22 @@
+{
+  "initialization": "pretrained",
+  "initialization_seed": null,
+  "initial_weights_sha256": "ac6eb682baa2c65b2f9dfe377db48c94bccb840125a7cbf75520bc0343469a67",
+  "starting_checkpoint": "C:\\Users\\nkambo\\Documents\\github\\CPEN502_26-27\\training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\nn_pretrained.npz",
+  "starting_checkpoint_sha256": "ebe93ecb7c82adab92afb444cba42ae52ed2f16c1014021c492b2bdf27257aa9",
+  "gamma": 0.95,
+  "learning_rate": 0.001,
+  "momentum": 0.0,
+  "experiment": "replay",
+  "replay_size": 10,
+  "replay_backend": "numpy",
+  "replay_method": "shuffled full recent buffer; sequential TD targets recomputed per update",
+  "epsilon_start": 0.25,
+  "epsilon_zero_at": 7000,
+  "epsilon_schedule": "LinearPerf",
+  "performance_interval": 200,
+  "performance_rounds": 10,
+  "exploration_seed": 42,
+  "planned_training_rounds": 20000,
+  "planned_evaluation_rounds": 20000
+}

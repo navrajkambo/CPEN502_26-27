@@ -1,0 +1,7 @@
+phase,n,rounds,win_rate_percent,mean_reward,source
+training,1,20000,86.64500000000001,104.7419,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\nn_online.csv
+training,10,20000,48.675000000000004,-16.76735,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\replay\pretrained\seed42\gamma0.95\numpy\replay10\nn_online.csv
+training,50,20000,16.88,-120.0482,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\replay\pretrained\seed42\gamma0.95\numpy\replay50\nn_online.csv
+evaluation,1,20000,97.82,140.846,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\nn_online_evaluation.csv
+evaluation,10,20000,97.76,140.5985,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\replay\pretrained\seed42\gamma0.95\numpy\replay10\nn_online_evaluation.csv
+evaluation,50,20000,0.0,-170.00015,training\qlearning-nn-bipolarsigmoid\5-64-64-6\n0.001\m0.0\e0.25\replay\pretrained\seed42\gamma0.95\numpy\replay50\nn_online_evaluation.csv

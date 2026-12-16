@@ -26,7 +26,11 @@ def plot_replay_comparison(window=200):
         found=False
         for n in (1,10,50):
             config.replay_n=n
-            p=ROOT/'training/qlearning-nn-bipolarsigmoid'/config.online_path
+            # Keep the original baseline's training and evaluation paired.
+            selected=copy.copy(config)
+            if n == 1:
+                selected.experiment='gamma'
+            p=ROOT/'training/qlearning-nn-bipolarsigmoid'/selected.online_path
             p=p.with_suffix('.csv') if phase=='training' else p.with_name('nn_online_evaluation.csv')
             if not p.exists():continue
             with p.open(newline='',encoding='utf-8-sig') as f:r=list(csv.DictReader(f))
@@ -40,7 +44,7 @@ def plot_replay_comparison(window=200):
                 x=np.arange(window,len(r)+1)
                 for ax,values in zip(axes,(100*wins,rewards)):
                     c=np.r_[0.,np.cumsum(values)]
-                    ax.plot(x,(c[window:]-c[:-window])/window,label=f'n={n}')
+                    ax.plot(x,(c[window:]-c[:-window])/window,label=f'n={n}' + (' (original baseline)' if n == 1 else ''))
         if not found:
             plt.close(fig);continue
         output.mkdir(parents=True,exist_ok=True)

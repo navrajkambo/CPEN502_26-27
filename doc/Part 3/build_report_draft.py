@@ -81,6 +81,24 @@ for gamma, suffix in [(0., 'gamma0'), (.5, 'gamma0.5'), (.95, '')]:
                                       sha256=hashlib.sha256(f.read_bytes()).hexdigest(), **stats(rows)))
         (pre if group == 'pretrained' else random)[gamma] = run
 
+# Use the original completed no-replay run as the paired train/eval baseline.
+replay = {1: pre[.95]}
+for replay_n in (10, 50):
+    checkpoint = RUNROOT / f'replay/pretrained/seed42/gamma0.95/numpy/replay{replay_n}/nn_online.npz'
+    with np.load(checkpoint, allow_pickle=False) as saved:
+        metadata = json.loads(str(saved['metadata'].item()))
+        assert metadata['replay_size'] == replay_n and metadata['gamma'] == .95
+        assert all(np.isfinite(saved[key]).all() for key in saved.files if key.startswith('weight_'))
+    run = dict(path=checkpoint, meta=metadata)
+    for phase, source in [('train', checkpoint.with_suffix('.csv')),
+                          ('eval', checkpoint.with_name('nn_online_evaluation.csv'))]:
+        run[phase] = read_csv(source)
+        assert len(run[phase]) == 20000
+        audit.append(dict(group='replay_pretrained', replay_size=replay_n, gamma=.95, phase=phase,
+                          source=str(source.relative_to(ROOT)),
+                          sha256=hashlib.sha256(source.read_bytes()).hexdigest(), **stats(run[phase])))
+    replay[replay_n] = run
+
 agent = NNAgent(hiddenNodes=[Layer(64, ACTIV.kBipolar), Layer(64, ACTIV.kBipolar)])
 agent.loadWeights(SELECTED)
 agent.network.loadTrainingSet(ROOT/'training/qlearning/cappeeler.npz', arena_size=agent.arena_size, min_updates=5)
@@ -147,7 +165,7 @@ def curve_figure(groups, name, title):
         axes[0].plot(x,rolling([100*(r['outcome']=='win') for r in rows]),label=label,lw=1.1)
         axes[1].plot(x,rolling([float(r['reward']) for r in rows]),label=label,lw=1.1)
     axes[0].set(title=title,ylabel='Win rate, last 200 rounds (%)',ylim=(0,102))
-    axes[1].set(ylabel='Mean reward, last 200 rounds',xlabel='Recorded training round')
+    axes[1].set(ylabel='Mean reward, last 200 rounds',xlabel='Recorded evaluation round' if name == 'replay_evaluation' else 'Recorded training round')
     for ax in axes:ax.grid(alpha=.2)
     axes[0].legend(fontsize=9)
     fig.tight_layout();return save_figure(fig,name)
@@ -168,6 +186,15 @@ if evaluated_random:
         ax.set_ylabel(ylabel);ax.margins(y=.18);ax.grid(axis='y',alpha=.2)
     axes[0].set_title('Frozen evaluation against Tracker — random seed 42')
     fig.tight_layout();random_eval_fig=save_figure(fig,'gamma_random_evaluation')
+
+replay_training_fig = curve_figure(
+    [(f'n={n}' + (' (original no-replay baseline)' if n == 1 else ''), run['train'])
+     for n, run in replay.items()], 'replay_training',
+    'Experience replay against Tracker: pretrained initialization, gamma=0.95')
+replay_evaluation_fig = curve_figure(
+    [(f'n={n}' + (' (original no-replay baseline)' if n == 1 else ''), run['eval'])
+     for n, run in replay.items()], 'replay_evaluation',
+    'Frozen evaluation against Tracker after replay training')
 
 # Preserve original report bytes before replacing the Part 2 copy.
 backup = HERE / 'Part3_original_template.docx.bak'
@@ -274,7 +301,7 @@ heading('Table of Figures',2);field(paragraph(),' TOC \\h \\z \\c "Figure" ','Up
 pagebreak()
 heading('Introduction')
 p('This report replaces CapPeeler’s tabular Q-function with a custom feedforward neural network. I first trained the network on the saved Part 2 look-up table (LUT), then used temporal-difference (TD) updates during battle. The experiments compare offline learning parameters, network architectures, and discount factors. Win rate and accumulated round reward measure battle performance.')
-note('Question 6(c) replay experiments remain to be implemented and measured. Evaluations with fewer than 20,000 recorded rounds are interim measurements, not final results. Fixed battle-rule settings must be confirmed before submission; these are not stored in the CSVs.')
+note('Question 6(c) now includes completed replay training and frozen evaluations for n = 1, 10 and 50. Before submission, add direct behaviour observations. The author confirmed that the same opponent and battle settings were used for every experiment; these settings are not embedded in the CSVs.')
 heading('Implementation and common battle settings',2)
 p('The enemy robot is Tracker in both Part 2 and Part 3, as confirmed by the author. Part 3 reports CapPeeler versus Tracker, using the 800 × 600 arena recorded in the checkpoints. Comparisons should keep the same Tracker version and battle rules; the CSVs do not record those details.')
 p('The six actions are forward, backward, left, right, fire, and face enemy. Each selected action lasts five ticks. Radar scanning and gun tracking remain independent of the learned action choice. FIRE requests a power-3 bullet only when the target is fresh, the gun error is at most 10 degrees, and own energy exceeds 3. A scan remains fresh for 30 ticks. There is no hand-coded dodging or orbiting policy.')
@@ -339,7 +366,7 @@ p('In the first comparison, the γ = 0 and γ = 0.5 experiments both start from 
 image(gamma_fig,'CapPeeler versus Tracker: discount-factor training comparison from pretrained weights')
 table(['γ','Training win rate','Last 1,000 wins','Last 1,000 mean reward','Frozen evaluation wins'],[[f'{g:g}',f'{stats(r["train"])["win"]:.2f}%',f'{stats(r["train"][-1000:])["win"]:.2f}%',f'{stats(r["train"][-1000:])["reward"]:.2f}',f'{stats(r["eval"])["win"]:.2f}%' if 'eval' in r else 'Pending'] for g,r in sorted(pre.items())],'Discount-factor results with pretrained initialization')
 p('The γ = 0 run performs poorly initially, then improves abruptly around recorded round 8,100 and finishes near 98% wins. Exploration had already ended before that improvement, so the end of exploration is not the complete explanation. The γ = 0.5 run briefly performs well, then collapses and ends with no wins in its final 1,000 rounds. These changes are consistent with sensitivity to changing neural predictions and the greedy policy, but the saved metrics do not identify a unique cause. All inspected checkpoint weights are finite.')
-p('The γ = 0 history contains 20,000 CSV rows but its checkpoint records 20,001 episodes. Around the restart after episode 7,328, episode 7,329 is absent from the CSV. The draft statistics use the recorded rows and do not invent the missing outcome. Opponent and battle-rule metadata are not embedded in these logs, so unchanged conditions across restarts must be confirmed.')
+p('The γ = 0 history contains 20,000 CSV rows but its checkpoint records 20,001 episodes. Around the restart after episode 7,328, episode 7,329 is absent from the CSV. The draft statistics use the recorded rows and do not invent the missing outcome. Opponent and battle-rule metadata are not embedded in these logs; the author confirmed that the same opponent and battle settings were used across experiments.')
 heading('Random-initialization comparison',3)
 p('The pretrained Q-values favour the return definition used to train the original LUT. To examine this dependence, I started a second group from random weights, using seed 42. All three initial-weight hashes match. Each γ has a separate checkpoint, and the other training settings remain the same. Matching an initialization seed does not make the complete battle trajectories identical, because the policies and encountered observations differ.')
 image(random_fig,'CapPeeler versus Tracker: completed random-initialization training runs for seed 42')
@@ -352,27 +379,40 @@ if .95 in evaluated_random and .5 in evaluated_random:
     high=stats(evaluated_random[.95]['eval']);mid=stats(evaluated_random[.5]['eval'])
     p(f'The completed random γ = 0.95 evaluation records {high["wins"]:,} wins in {high["n"]:,} rounds ({high["win"]:.3f}%), compared with {mid["wins"]:,} wins ({mid["win"]:.3f}%) for γ = 0.5. Mean rewards are {high["reward"]:.2f} and {mid["reward"]:.2f}. The difference is only {high["wins"]-mid["wins"]} wins, or {high["win"]-mid["win"]:.3f} percentage points; this pair of evaluations does not demonstrate a meaningful final-performance advantage for either discount factor.')
     p(f'Across the 20,000-round training budget, γ = 0.95 achieved {stats(random[.95]["train"])["win"]:.2f}% wins, compared with {stats(random[.5]["train"])["win"]:.2f}% for γ = 0.5. This supports stronger performance during training for γ = 0.95 in this seed, even though the final frozen policies perform similarly. In this random-initialization comparison, the positive discounts both outperformed γ = 0. This is consistent with some benefit from future-reward credit, but one matched initialization seed is not enough to establish a universal ranking.')
-note('Finish any remaining frozen evaluations, then update this section and the comparison graphs. Do not compare training win rates directly with frozen evaluation win rates as if they were the same measurement.')
+note('All three random-initialization discount settings have completed frozen evaluations. The supplementary pretrained gamma = 0 and 0.5 runs have training results only; their frozen evaluations remain unmeasured and are not required for the completed random-initialization comparison. Training and frozen evaluation win rates measure different conditions.')
 heading('Behaviour comparison to complete',3)
 note('Add direct observations of each policy against Tracker: whether CapPeeler approaches or retreats, its turning pattern and wall contacts, how often it fires, and the engagement distance. Win rate and reward alone do not establish these behaviours. The current CSVs lack action identities and positions, so this draft does not infer movement or firing patterns from aggregate performance. Behaviour observations should name the saved model and whether learning was disabled.')
 pagebreak()
 heading('Question 6(c) — Experience replay',2)
-note('Implementation and measured n = 1, 10 and 50 comparisons are pending. The following describes the proposed method and the target-network rationale; it is not a completed replay experiment.')
-p('The proposed replay buffer stores the most recent n transitions (state, action, reward, next state, terminal flag). At each decision, the new transition is added, the oldest is discarded when necessary, and every buffered transition receives one update in shuffled order. During buffer warm-up there are fewer than n updates. Targets are recalculated at replay time. Terminal transitions use reward alone. With n = 1 this reduces to the existing single-update method; there must not be an extra original update in addition to the replay loop.')
-p('For the comparison, n = 1, 10 and 50 should use identical initial weights, γ, learning rate, rewards, opponent, arena and exploration schedule. Win rate and mean reward should be plotted over the same training budget, followed by frozen evaluations. Larger n changes both the amount of retained history and the number of backpropagations per decision. Response time should also be checked because the bot must train within the battle timing constraints.')
+p('I implemented a bounded replay buffer containing the last n transitions (state, action, reward, next state, terminal flag). Each new transition is appended and the oldest is discarded if the buffer is full. The agent performs one backpropagation on every buffered transition in shuffled order, recomputing each TD target with the current weights. During warm-up there are fewer than n updates. Terminal transitions use reward alone and retain their terminal flag across round boundaries. With n = 1, only the newest transition is trained once, reproducing the original update without an additional update outside the replay loop.')
+p('The comparison uses n = 1, 10 and 50, architecture [5, 64, 64, 6], gamma = 0.95, learning rate 0.001, momentum 0, and the same LUT-pretrained starting model. Each run uses 20,000 training rounds followed by 20,000 greedy evaluation rounds against Tracker with learning disabled. Training starts with epsilon = 0.25 and uses the same decay-to-zero at round 7,000 and ten-round greedy windows every 200 rounds. The n = 1 reference is the original completed no-replay experiment from Question 6(a), using its paired training and evaluation files. It is distinct from the additional replay1 rerun, whose training win rate was 88.005% and which has no saved frozen evaluation here; the two histories are not spliced together.')
+p('The n = 10 and n = 50 experiments use the NumPy backend. The buffer and its independent shuffle random generator are saved with the weights for resuming. Larger n changes both the retained history and the number of sequential gradient updates per decision; these effects are not isolated by this experiment. No separate target network is implemented, as permitted by the assignment.')
+image(replay_training_fig, 'CapPeeler versus Tracker: online training with n = 1, 10 and 50; 200-round rolling win rate and mean reward, including exploration')
+table(['Replay n','Training wins','Training mean reward','Last 1,000 wins','Last 1,000 mean reward'],
+      [[str(n), f'{stats(run["train"])["win"]:.3f}%', f'{stats(run["train"])["reward"]:.2f}',
+        f'{stats(run["train"][-1000:])["win"]:.1f}%', f'{stats(run["train"][-1000:])["reward"]:.2f}']
+       for n, run in replay.items()], 'Experience replay training results: 20,000 rounds per setting')
+image(replay_evaluation_fig, 'CapPeeler versus Tracker: separate frozen evaluations of the final replay policies, with epsilon = 0 and learning disabled; 20,000 rounds each')
+table(['Replay n','Evaluation wins / rounds','Evaluation win rate','Evaluation mean reward'],
+      [[str(n), f'{stats(run["eval"])["wins"]:,} / {len(run["eval"]):,}',
+        f'{stats(run["eval"])["win"]:.2f}%', f'{stats(run["eval"])["reward"]:.2f}']
+       for n, run in replay.items()], 'Frozen evaluation after replay training')
+p('The n = 10 run wins 48.675% of training rounds, compared with 86.645% for the original single-update baseline. Its final 1,000 training rounds achieve 53.6% wins even though exploration has ended. The curve shows long periods of collapse and recovery, including a recovery near the end of training. Its final-1,000-round average mixes the late recovery with preceding failures and therefore does not describe the final checkpoint alone. Its frozen evaluation achieves 97.76% wins and mean reward 140.60, close to the baseline at 97.82% and 140.85. The 0.06 percentage-point difference is only 12 wins in 20,000 evaluations and does not demonstrate a meaningful final-policy advantage. The training/evaluation gap is consistent with sensitivity to ongoing updates, but these logs alone do not establish its cause.')
+p('The n = 50 run deteriorates: win rates in successive 5,000-round training blocks are 42.76%, 24.76%, 0% and 0%. Overall training wins are 16.88%, with mean reward -120.05. Its frozen policy loses all 20,000 evaluation rounds and has mean reward -170.00. All inspected saved weight arrays are finite; the failure is not explained by NaN or infinite weights. Aggregate outcomes do not reveal the failed movement or firing pattern, so direct battle observations are still needed.')
+p('With these settings, larger replay buffers did not improve the measured outcome. Holding the per-update learning rate at 0.001 while performing up to 50 updates per new transition increases the amount of optimization between decisions. Repeated updates to related recent examples, shared-weight interference and changing bootstrap targets are possible contributors to instability, rather than demonstrated causes. Replay size also changes computation time, which was not logged during these battles. Lower learning rates or a separate target network would be reasonable future experiments, but are not required to report these completed results. One run per setting is insufficient to claim replay is generally harmful.')
 p('Replay reuses earlier transitions and randomizes update order. A separate target network changes the source of the bootstrap value: its weights remain fixed between periodic copies from the online network. This reduces the immediate feedback between changing predictions and targets [1]. The assignment does not require implementing this second network. In a γ = 0 experiment, the bootstrap term vanishes, so a target network would not affect the target.')
 equation('y = r + γ maxa′ Q̂(s′, a′; w⁻),     w⁻ ← w periodically')
 heading('Draft completion checklist',2)
-p('Before submission: confirm fixed battle-rule settings against Tracker; finish remaining frozen evaluations; add verified behaviour comparisons; implement and measure experience replay; replace the pending replay text with measured graphs and discussion; verify figure captions, references and table-of-contents fields after final pagination. Current appendix listings describe the implementation at draft generation time and should be refreshed after replay is added.')
+p('Before submission: add verified behaviour comparisons with model names and learning disabled; review the report text and figures; update the table of contents and table of figures in Word; export the final PDF and inspect pagination and code readability. The required random-initialization gamma evaluations and replay comparisons are complete. Supplementary frozen evaluations of pretrained gamma = 0 and 0.5, multiple random seeds and additional replay tuning are optional extensions, not prerequisites for the reported comparisons. The implementation appendix has been refreshed to include replay code and tests.')
 heading('References',1)
 p('[1] V. Mnih et al., “Human-level control through deep reinforcement learning,” Nature, vol. 518, pp. 529–533, 2015. DOI: 10.1038/nature14236. https://doi.org/10.1038/nature14236. Used for the instability, replay and separate-target-network discussion.')
 p('[2] CPEN 502, Part 3 — Reinforcement Learning with Backpropagation: assignment instructions and Questions 5–6, supplied with this project.')
 p('[3] Saved project artifacts: training/qlearning/cappeeler.npz; training/qlearning-nn-bipolarsigmoid/; and doc/Part 3/comparisons/. Exact CSV inputs, file hashes and computed statistics for this draft are recorded in report_figures/result_audit.json.')
 pagebreak();heading('Appendix — Current implementation')
-p('The following are actual Python source listings, using a shared Code Listing style at 8 pt to limit page count. Plotting and draft-generation scripts are excluded. The LUTInterface file is included because it contains the State, Action and EpsilonSchedule definitions used by the neural agent. BaseInterface is included in full. Replay code and its tests will be added after implementation.')
-code_files=['src/bots/CapPeeler/CapPeeler.py','src/NNAgent.py','src/NNInterface.py','src/BaseInterface.py',
+p('The following are actual Python source listings, using a shared Code Listing style at 8 pt to limit page count. Plotting and draft-generation scripts are excluded. The LUTInterface file is included because it contains the State, Action and EpsilonSchedule definitions used by the neural agent. BaseInterface is included in full. Replay code and its tests are included. Configuration listings show the current file settings at report generation time; saved checkpoint metadata and the results tables identify the actual experimental settings.')
+code_files=['src/bots/CapPeeler/CapPeeler.py','src/NNAgent.py','src/CuPyReplay.py','src/NNInterface.py','src/BaseInterface.py',
             'src/LUTInterface.py','src/main.py','src/gamma_experiment.py','src/robocode.py','src/BotDiagnostics.py',
-            'test/test_nn_agent.py','test/test_nn_activations.py','test/test_nn_lut_training.py','test/test_gamma_experiment.py']
+            'test/test_experience_replay.py','test/test_nn_agent.py','test/test_nn_activations.py','test/test_nn_lut_training.py','test/test_gamma_experiment.py']
 for name in code_files:
     path=ROOT/name
     if not path.exists():continue

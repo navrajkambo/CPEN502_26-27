@@ -135,6 +135,54 @@
       "wins": 19563,
       "win": 97.815,
       "reward": 140.7615
+    },
+    {
+      "group": "replay_pretrained",
+      "replay_size": 10,
+      "gamma": 0.95,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay10\\nn_online.csv",
+      "sha256": "f4793134c4dc090a99c05023b7664971d55a35a4ddfd503cf5d70580318eebb6",
+      "n": 20000,
+      "wins": 9735,
+      "win": 48.675,
+      "reward": -16.76735
+    },
+    {
+      "group": "replay_pretrained",
+      "replay_size": 10,
+      "gamma": 0.95,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay10\\nn_online_evaluation.csv",
+      "sha256": "d49d388eba24aa14e15171a83c0dd7e1aab25e93a4f1599b0c33c72e582f838b",
+      "n": 20000,
+      "wins": 19552,
+      "win": 97.76,
+      "reward": 140.5985
+    },
+    {
+      "group": "replay_pretrained",
+      "replay_size": 50,
+      "gamma": 0.95,
+      "phase": "train",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay50\\nn_online.csv",
+      "sha256": "da5c8bcc1ebbacb5848918c908d7a72d50cf625e096a9ab16ee6f661d4498515",
+      "n": 20000,
+      "wins": 3376,
+      "win": 16.88,
+      "reward": -120.0482
+    },
+    {
+      "group": "replay_pretrained",
+      "replay_size": 50,
+      "gamma": 0.95,
+      "phase": "eval",
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay50\\nn_online_evaluation.csv",
+      "sha256": "0db144ad8cb36d3e5e739b719de6c9074c949a64c32c8edcde3e8ed075881c93",
+      "n": 20000,
+      "wins": 0,
+      "win": 0.0,
+      "reward": -170.00015
     }
   ]
 }

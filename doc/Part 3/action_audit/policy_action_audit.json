@@ -1,0 +1,631 @@
+{
+  "method": "Inspect saved policies without changing their weights or running battles.\n\nGrid action shares describe hypothetical equally weighted observations, not\nmeasured battle frequencies. Replay actions are actual stored selections, but\ndo not prove that a movement or bullet was physically produced.\n",
+  "models": {
+    "Part 2 LUT": {
+      "source": "training\\qlearning\\cappeeler.npz",
+      "sha256": "a4851aa8c929fd4fae39e0ab59a528a272e5482e0e4ad2c1d0c33165b8199f0f",
+      "grids": {
+        "LUT representatives": {
+          "states": 108,
+          "greedy_share_percent": {
+            "FORWARD": 7.391975308641981,
+            "BACKWARD": 5.216049382716051,
+            "LEFT": 19.61419753086421,
+            "RIGHT": 22.80864197530866,
+            "FIRE": 27.021604938271622,
+            "FACE_ENEMY": 17.947530864197535
+          }
+        },
+        "Continuous grid": {
+          "states": 2700,
+          "greedy_share_percent": {
+            "FORWARD": 7.148148148148074,
+            "BACKWARD": 6.314814814814781,
+            "LEFT": 18.925925925926354,
+            "RIGHT": 21.648148148148298,
+            "FIRE": 27.259259259258958,
+            "FACE_ENEMY": 18.703703703704132
+          }
+        },
+        "Start energy": {
+          "states": 60,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 30.0,
+            "RIGHT": 0.0,
+            "FIRE": 25.0,
+            "FACE_ENEMY": 45.0
+          }
+        }
+      },
+      "historical_update_counts": {
+        "FORWARD": 54221,
+        "BACKWARD": 60662,
+        "LEFT": 71642,
+        "RIGHT": 60643,
+        "FIRE": 187547,
+        "FACE_ENEMY": 62867
+      },
+      "common_examples": [
+        {
+          "state": [
+            275,
+            0,
+            85,
+            85
+          ],
+          "q": {
+            "FORWARD": 21.972891339005574,
+            "BACKWARD": 16.405302217552617,
+            "LEFT": 50.23347697083339,
+            "RIGHT": 17.772689086925947,
+            "FIRE": 14.995611034107824,
+            "FACE_ENEMY": 21.701763842509067
+          },
+          "best": [
+            "LEFT"
+          ]
+        },
+        {
+          "state": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "q": {
+            "FORWARD": 22.35701364522419,
+            "BACKWARD": 26.894822903920993,
+            "LEFT": 23.392590076314683,
+            "RIGHT": 22.659419039969936,
+            "FIRE": 42.55960973035881,
+            "FACE_ENEMY": 23.900272693707073
+          },
+          "best": [
+            "FIRE"
+          ]
+        },
+        {
+          "state": [
+            139,
+            0,
+            84,
+            103
+          ],
+          "q": {
+            "FORWARD": 4.65006793961528,
+            "BACKWARD": 4.268275373303604,
+            "LEFT": 28.563479076113882,
+            "RIGHT": 4.841299845267202,
+            "FIRE": 3.8759286548077743,
+            "FACE_ENEMY": 4.965515484282492
+          },
+          "best": [
+            "LEFT"
+          ]
+        }
+      ]
+    },
+    "Offline pretrained": {
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\nn_pretrained.npz",
+      "sha256": "ebe93ecb7c82adab92afb444cba42ae52ed2f16c1014021c492b2bdf27257aa9",
+      "grids": {
+        "LUT representatives": {
+          "states": 108,
+          "greedy_share_percent": {
+            "FORWARD": 5.555555555555555,
+            "BACKWARD": 0.9259259259259259,
+            "LEFT": 19.444444444444443,
+            "RIGHT": 26.85185185185185,
+            "FIRE": 29.62962962962963,
+            "FACE_ENEMY": 17.59259259259259
+          }
+        },
+        "Continuous grid": {
+          "states": 2700,
+          "greedy_share_percent": {
+            "FORWARD": 4.0,
+            "BACKWARD": 2.740740740740741,
+            "LEFT": 17.59259259259259,
+            "RIGHT": 26.37037037037037,
+            "FIRE": 29.25925925925926,
+            "FACE_ENEMY": 20.037037037037038
+          }
+        },
+        "Start energy": {
+          "states": 60,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 38.333333333333336,
+            "RIGHT": 0.0,
+            "FIRE": 15.0,
+            "FACE_ENEMY": 46.666666666666664
+          }
+        }
+      },
+      "common_examples": [
+        {
+          "state": [
+            275,
+            0,
+            85,
+            85
+          ],
+          "q": {
+            "FORWARD": 21.96055289857783,
+            "BACKWARD": 16.41693568676812,
+            "LEFT": 50.233319263548815,
+            "RIGHT": 17.768575819730206,
+            "FIRE": 14.996312473192715,
+            "FACE_ENEMY": 21.700263846172138
+          },
+          "best": [
+            "LEFT"
+          ]
+        },
+        {
+          "state": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "q": {
+            "FORWARD": 24.888633911552656,
+            "BACKWARD": 24.615240380368416,
+            "LEFT": 47.0026789885386,
+            "RIGHT": 20.753154905577148,
+            "FIRE": 26.229280614151875,
+            "FACE_ENEMY": 27.324523898706758
+          },
+          "best": [
+            "LEFT"
+          ]
+        },
+        {
+          "state": [
+            139,
+            0,
+            84,
+            103
+          ],
+          "q": {
+            "FORWARD": 2.3336691645696055,
+            "BACKWARD": 0.9673874723469519,
+            "LEFT": 10.886214949192487,
+            "RIGHT": 7.380904625727878,
+            "FIRE": -7.06700171887233,
+            "FACE_ENEMY": 8.209284001825077
+          },
+          "best": [
+            "LEFT"
+          ]
+        }
+      ]
+    },
+    "Online baseline": {
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\nn_online.npz",
+      "sha256": "3bfb1aaf8443e90d49755c025b58fae9a024a17c7b56814201593f7fc49acd83",
+      "grids": {
+        "LUT representatives": {
+          "states": 108,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 100.0,
+            "FACE_ENEMY": 0.0
+          }
+        },
+        "Continuous grid": {
+          "states": 2700,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 100.0,
+            "FACE_ENEMY": 0.0
+          }
+        },
+        "Start energy": {
+          "states": 60,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 100.0,
+            "FACE_ENEMY": 0.0
+          }
+        }
+      },
+      "common_examples": [
+        {
+          "state": [
+            275,
+            0,
+            85,
+            85
+          ],
+          "q": {
+            "FORWARD": -20.01110759920438,
+            "BACKWARD": -19.86553465766663,
+            "LEFT": -18.79729104970058,
+            "RIGHT": -6.966045781694781,
+            "FIRE": 35.14093014897438,
+            "FACE_ENEMY": -21.293786463400604
+          },
+          "best": [
+            "FIRE"
+          ]
+        },
+        {
+          "state": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "q": {
+            "FORWARD": -20.011094423385824,
+            "BACKWARD": -19.86552708933709,
+            "LEFT": -18.797275203637295,
+            "RIGHT": -6.966033558798449,
+            "FIRE": 35.1409307934712,
+            "FACE_ENEMY": -21.293798140596223
+          },
+          "best": [
+            "FIRE"
+          ]
+        },
+        {
+          "state": [
+            139,
+            0,
+            84,
+            103
+          ],
+          "q": {
+            "FORWARD": -20.011249941309092,
+            "BACKWARD": -19.865704950325338,
+            "LEFT": -18.79748736199769,
+            "RIGHT": -6.966162283000912,
+            "FIRE": 35.14091907029355,
+            "FACE_ENEMY": -21.293932262318943
+          },
+          "best": [
+            "FIRE"
+          ]
+        }
+      ]
+    },
+    "Replay n=10": {
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay10\\nn_online.npz",
+      "sha256": "1b9cbc8c1bed37062ce9b3905e65d2e6de9593c8494473c1686d9dfb45d5703d",
+      "grids": {
+        "LUT representatives": {
+          "states": 108,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 100.0,
+            "FACE_ENEMY": 0.0
+          }
+        },
+        "Continuous grid": {
+          "states": 2700,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 6.407407407407407,
+            "RIGHT": 0.0,
+            "FIRE": 93.5925925925926,
+            "FACE_ENEMY": 0.0
+          }
+        },
+        "Start energy": {
+          "states": 60,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 18.333333333333332,
+            "RIGHT": 0.0,
+            "FIRE": 81.66666666666667,
+            "FACE_ENEMY": 0.0
+          }
+        }
+      },
+      "stored_replay_selections": {
+        "FORWARD": 0,
+        "BACKWARD": 0,
+        "LEFT": 0,
+        "RIGHT": 0,
+        "FIRE": 10,
+        "FACE_ENEMY": 0
+      },
+      "stored_replay_examples": [
+        {
+          "state": [
+            139.0,
+            -48.74978413948685,
+            20.0,
+            23.0
+          ],
+          "stored_action": "FIRE",
+          "current_q": {
+            "FORWARD": -65.69816268613528,
+            "BACKWARD": -65.76376384535233,
+            "LEFT": -57.97159594634857,
+            "RIGHT": -77.63530361309127,
+            "FIRE": 26.672215761431563,
+            "FACE_ENEMY": -42.58237742756653
+          },
+          "terminal": false
+        },
+        {
+          "state": [
+            139.0,
+            -48.74978413948685,
+            14.0,
+            20.0
+          ],
+          "stored_action": "FIRE",
+          "current_q": {
+            "FORWARD": -65.69815867301064,
+            "BACKWARD": -65.76376101667354,
+            "LEFT": -57.9715975563269,
+            "RIGHT": -77.6352990159616,
+            "FIRE": 26.672216166091726,
+            "FACE_ENEMY": -42.58237454938627
+          },
+          "terminal": false
+        },
+        {
+          "state": [
+            139.0,
+            -48.74978413948685,
+            11.0,
+            14.0
+          ],
+          "stored_action": "FIRE",
+          "current_q": {
+            "FORWARD": -65.69812955144089,
+            "BACKWARD": -65.7637381433466,
+            "LEFT": -57.971598040005986,
+            "RIGHT": -77.63526013860645,
+            "FIRE": 26.672224633412224,
+            "FACE_ENEMY": -42.582349179187936
+          },
+          "terminal": true
+        }
+      ],
+      "common_examples": [
+        {
+          "state": [
+            275,
+            0,
+            85,
+            85
+          ],
+          "q": {
+            "FORWARD": -78.8780362154821,
+            "BACKWARD": -87.66267834644424,
+            "LEFT": -28.834257001011135,
+            "RIGHT": -87.79957027331287,
+            "FIRE": -14.287397443025608,
+            "FACE_ENEMY": -55.173144798134025
+          },
+          "best": [
+            "FIRE"
+          ]
+        },
+        {
+          "state": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "q": {
+            "FORWARD": -78.9005939258047,
+            "BACKWARD": -87.68830655824536,
+            "LEFT": -28.84380965289969,
+            "RIGHT": -87.80126090625431,
+            "FIRE": -14.30852733712128,
+            "FACE_ENEMY": -55.20759170884225
+          },
+          "best": [
+            "FIRE"
+          ]
+        },
+        {
+          "state": [
+            139,
+            0,
+            84,
+            103
+          ],
+          "q": {
+            "FORWARD": -78.90648766960068,
+            "BACKWARD": -87.5999369721363,
+            "LEFT": -29.039645270373057,
+            "RIGHT": -87.7929510652489,
+            "FIRE": -14.118989407361916,
+            "FACE_ENEMY": -55.22461135991232
+          },
+          "best": [
+            "FIRE"
+          ]
+        }
+      ]
+    },
+    "Replay n=50": {
+      "source": "training\\qlearning-nn-bipolarsigmoid\\5-64-64-6\\n0.001\\m0.0\\e0.25\\replay\\pretrained\\seed42\\gamma0.95\\numpy\\replay50\\nn_online.npz",
+      "sha256": "d49d6e8049dcdf37a382c37bacb7852693db9cfa3d27abf11630c8bfccd9aead",
+      "grids": {
+        "LUT representatives": {
+          "states": 108,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 0.0,
+            "FACE_ENEMY": 100.0
+          }
+        },
+        "Continuous grid": {
+          "states": 2700,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 0.0,
+            "FACE_ENEMY": 100.0
+          }
+        },
+        "Start energy": {
+          "states": 60,
+          "greedy_share_percent": {
+            "FORWARD": 0.0,
+            "BACKWARD": 0.0,
+            "LEFT": 0.0,
+            "RIGHT": 0.0,
+            "FIRE": 0.0,
+            "FACE_ENEMY": 100.0
+          }
+        }
+      },
+      "stored_replay_selections": {
+        "FORWARD": 0,
+        "BACKWARD": 0,
+        "LEFT": 0,
+        "RIGHT": 0,
+        "FIRE": 0,
+        "FACE_ENEMY": 50
+      },
+      "stored_replay_examples": [
+        {
+          "state": [
+            138.9999999999998,
+            0.0,
+            84.0,
+            106.0
+          ],
+          "stored_action": "FACE_ENEMY",
+          "current_q": {
+            "FORWARD": -155.22830391488557,
+            "BACKWARD": -143.43952312075714,
+            "LEFT": -107.71996128732698,
+            "RIGHT": -171.96156025735587,
+            "FIRE": -96.58139136007753,
+            "FACE_ENEMY": -68.65717377679053
+          },
+          "terminal": false
+        },
+        {
+          "state": [
+            179.77521102678188,
+            0.0,
+            100.0,
+            100.0
+          ],
+          "stored_action": "FACE_ENEMY",
+          "current_q": {
+            "FORWARD": -155.2283106479178,
+            "BACKWARD": -143.43951084532307,
+            "LEFT": -107.71994629241465,
+            "RIGHT": -171.9615366046033,
+            "FIRE": -96.58141293207848,
+            "FACE_ENEMY": -68.65715008843094
+          },
+          "terminal": false
+        },
+        {
+          "state": [
+            138.99999999999952,
+            0.0,
+            4.0,
+            133.0
+          ],
+          "stored_action": "FACE_ENEMY",
+          "current_q": {
+            "FORWARD": -155.22829581251514,
+            "BACKWARD": -143.4395378927038,
+            "LEFT": -107.71997933177518,
+            "RIGHT": -171.96158872045183,
+            "FIRE": -96.58136540071789,
+            "FACE_ENEMY": -68.65720228302993
+          },
+          "terminal": true
+        }
+      ],
+      "common_examples": [
+        {
+          "state": [
+            275,
+            0,
+            85,
+            85
+          ],
+          "q": {
+            "FORWARD": -155.22829886363107,
+            "BACKWARD": -143.439532330028,
+            "LEFT": -107.71997253680685,
+            "RIGHT": -171.96157800211523,
+            "FIRE": -96.5813751763383,
+            "FACE_ENEMY": -68.65719154826539
+          },
+          "best": [
+            "FACE_ENEMY"
+          ]
+        },
+        {
+          "state": [
+            500,
+            0,
+            100,
+            100
+          ],
+          "q": {
+            "FORWARD": -155.29521104271092,
+            "BACKWARD": -143.31754037877738,
+            "LEFT": -107.57095466088585,
+            "RIGHT": -171.7265194574383,
+            "FIRE": -96.79575543985689,
+            "FACE_ENEMY": -68.42177911422752
+          },
+          "best": [
+            "FACE_ENEMY"
+          ]
+        },
+        {
+          "state": [
+            139,
+            0,
+            84,
+            103
+          ],
+          "q": {
+            "FORWARD": -155.22830339646336,
+            "BACKWARD": -143.43952406592655,
+            "LEFT": -107.7199624418878,
+            "RIGHT": -171.96156207854276,
+            "FIRE": -96.58138969910189,
+            "FACE_ENEMY": -68.6571756007192
+          },
+          "best": [
+            "FACE_ENEMY"
+          ]
+        }
+      ]
+    }
+  }
+}

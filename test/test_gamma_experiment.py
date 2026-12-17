@@ -16,6 +16,7 @@ class GammaExperimentTests(unittest.TestCase):
             root = Path(directory)
             config = BotNeuralNet()
             config.experiment = "gamma"
+            config.training = True
             config.initialization = "pretrained"
             source = root / "training/qlearning-nn-bipolarsigmoid" / config.pretrain_path
             pretrained = NNAgent(hiddenNodes=config.layers, seed=9, learningRate=.02)
@@ -70,6 +71,7 @@ class GammaExperimentTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             config = BotNeuralNet()
             config.experiment = "gamma"
+            config.training = True
             config.initialization = "random"
             config.seed = 42
             first_weights = None

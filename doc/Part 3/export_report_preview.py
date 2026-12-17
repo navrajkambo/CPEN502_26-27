@@ -1,4 +1,4 @@
-"""Render the report HTML content to a PDF preview without Word automation."""
+"""Render the separate generated draft, never the manually edited report."""
 from html.parser import HTMLParser
 from pathlib import Path
 import base64
@@ -40,7 +40,7 @@ class Content(HTMLParser):
         if tag=='body':self.body=False
 
 
-root=Path(__file__).resolve().parent
+root=Path(__file__).resolve().parent/'generated_draft'
 parser=Content();parser.feed((root/'Part3_draft_preview.html').read_text(encoding='utf-8'))
 output=root/'Part3_draft_preview.pdf'
 left,right,top,bottom=64.,562.,736.,54.
